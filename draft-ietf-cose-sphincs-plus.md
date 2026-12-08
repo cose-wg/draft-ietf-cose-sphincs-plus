@@ -74,6 +74,44 @@ informative:
   RFC9995:
   RFC9814:
   RFC9909:
+  Strenzke2026b:
+    title: "A Kelsey-Kohno Attack Variant against SHA-2 Message Digests in HSS/LMS and XMSS"
+    author:
+      - name: Falko Strenzke
+        ins: F. Strenzke
+    date: 2026-10
+    seriesinfo:
+      "Cryptology ePrint Archive": "Paper 2026/2635"
+    target: https://eprint.iacr.org/2026/2635
+  Guo2026:
+    title: "Provable Security of SHA-256-Based LMS Revisited in the Ideal-Cipher Model"
+    author:
+      - name: Chun Guo
+        ins: C. Guo
+      - name: Hao Cheng
+        ins: H. Cheng
+      - name: Bart Preneel
+        ins: B. Preneel
+      - name: Meiqin Wang
+        ins: M. Wang
+    date: 2026-10
+    seriesinfo:
+      "Cryptology ePrint Archive": "Paper 2026/2624"
+    target: https://eprint.iacr.org/2026/2624
+  Perlner2022:
+    title: "Breaking Category Five SPHINCS+ with SHA-256"
+    author:
+      - name: Ray Perlner
+        ins: R. Perlner
+      - name: John Kelsey
+        ins: J. Kelsey
+      - name: David Cooper
+        ins: D. Cooper
+    date: 2022
+    refcontent: "Post-Quantum Cryptography (PQCrypto 2022), LNCS 13512, pp. 501-522"
+    seriesinfo:
+      DOI: 10.1007/978-3-031-17234-2_23
+    target: https://eprint.iacr.org/2022/1061
 
 ---
 
@@ -251,6 +289,22 @@ verification procedure explicitly.
 If future deployment experience shows clear demand for algorithm-level
 pre-hash semantics in JOSE or COSE, separate registrations for HashSLH-DSA
 could be defined in a future specification.
+
+## SHA-2-Based Parameter Sets
+
+SHA-256 is a Merkle-Damgaard construction with a 256-bit chaining state.
+Attacks that exploit collisions of this state can reduce the security of
+hash-based signature schemes that use SHA-256 to target more than 128 bits
+of security. Such a weakness was found in SPHINCS+ at security category 5
+{{Perlner2022}}, and FIPS 205 therefore uses SHA-512 for the affected
+functions in its SHA-2-based parameter sets for security categories 3 and 5
+(see Appendix A of {{FIPS-205}}). Similar attacks have since been described
+for the SHA-256-based parameter sets of the stateful hash-based signature
+schemes HSS/LMS and XMSS {{Strenzke2026b}} {{Guo2026}}. SLH-DSA-SHA2-128s,
+the only SHA-2-based algorithm registered in this document, targets
+security category 1, for which the chaining state of SHA-256 is twice as
+wide as the security parameter `n`. SLH-DSA-SHAKE-128s does not use a
+Merkle-Damgaard construction.
 
 ## Validating Public Keys
 
