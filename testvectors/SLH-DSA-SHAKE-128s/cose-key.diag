@@ -1,6 +1,6 @@
 {
   / kty AKP                / 1: 7,
-  / alg SLH-DSA-SHAKE-128s / 3: -55,
+  / alg SLH-DSA-SHAKE-128s / 3: -62,
   / kid                    / 2: h'736c682d6473612d7368616b652d313238732d6b6964',
   / public key             / -1:
 h'f31676c8f4ea9a2da31a7af2b39755890ebde63a6501f5f160f78aeadcb724ba',

@@ -116,8 +116,8 @@ This document registers the following algorithms in {{-IANA.cose}}:
 
 | Name       | alg | Description |
 |-------------|------|-------------|
-| SLH-DSA-SHA2-128s  | TBD1 (-54) | CBOR Object Signing Algorithm for SLH-DSA-SHA2-128s |
-| SLH-DSA-SHAKE-128s | TBD2 (-55) | CBOR Object Signing Algorithm for SLH-DSA-SHAKE-128s |
+| SLH-DSA-SHA2-128s  | TBD1 (-61) | CBOR Object Signing Algorithm for SLH-DSA-SHA2-128s |
+| SLH-DSA-SHAKE-128s | TBD2 (-62) | CBOR Object Signing Algorithm for SLH-DSA-SHAKE-128s |
 {: #cose-algorithms align="left" title="COSE Algorithms for SLH-DSA"}
 
 {{FIPS-205}} defines twelve parameter sets in total, across three NIST
@@ -315,7 +315,7 @@ The following registration templates are provided in accordance with the procedu
 ### SLH-DSA-SHA2-128s
 
 * Name: SLH-DSA-SHA2-128s
-* Value: TBD1 (requested assignment -54)
+* Value: TBD1 (requested assignment -61)
 * Description: CBOR Object Signing Algorithm for SLH-DSA-SHA2-128s
 * Capabilities: `[kty]`
 * Change Controller: IETF
@@ -325,7 +325,7 @@ The following registration templates are provided in accordance with the procedu
 ### SLH-DSA-SHAKE-128s
 
 * Name: SLH-DSA-SHAKE-128s
-* Value: TBD2 (requested assignment -55)
+* Value: TBD2 (requested assignment -62)
 * Description: CBOR Object Signing Algorithm for SLH-DSA-SHAKE-128s
 * Capabilities: `[kty]`
 * Change Controller: IETF

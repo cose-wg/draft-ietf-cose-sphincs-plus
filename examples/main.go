@@ -73,7 +73,7 @@ func main() {
 
 func genSHA2_128s(outDir string) {
 	name := "SLH-DSA-SHA2-128s"
-	var coseAlg int64 = -54
+	var coseAlg int64 = -61
 	fmt.Printf("Generating test vectors for %s ...\n", name)
 	dir := filepath.Join(outDir, name)
 	os.MkdirAll(dir, 0o755)
@@ -99,7 +99,7 @@ func genSHA2_128s(outDir string) {
 
 func genSHAKE_128s(outDir string) {
 	name := "SLH-DSA-SHAKE-128s"
-	var coseAlg int64 = -55
+	var coseAlg int64 = -62
 	fmt.Printf("Generating test vectors for %s ...\n", name)
 	dir := filepath.Join(outDir, name)
 	os.MkdirAll(dir, 0o755)
