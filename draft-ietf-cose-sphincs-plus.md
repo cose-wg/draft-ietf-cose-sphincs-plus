@@ -93,14 +93,14 @@ informative:
 
 --- abstract
 
-Digital signatures are used within JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE) to protect the integrity and authenticity of messages, such as JSON Web Signatures and signed COSE structures. This document specifies JOSE and COSE serializations for the Stateless Hash-based Digital Signature Algorithm (SLH-DSA), a Post-Quantum Cryptography (PQC) digital signature scheme defined in US NIST FIPS 205 (Stateless Hash-Based Digital Signature Standard). The conventions for the associated algorithm identifiers, signatures, public keys, and private keys are also specified in this document.
+Digital signatures are used within JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE) to protect the integrity and authenticity of messages, such as JSON Web Signatures and signed COSE structures. This document specifies JOSE and COSE serializations for the Stateless Hash-Based Digital Signature Algorithm (SLH-DSA), a Post-Quantum Cryptography (PQC) digital signature scheme defined in US NIST FIPS 205 (Stateless Hash-Based Digital Signature Standard). The conventions for the associated algorithm identifiers, signatures, public keys, and private keys are also specified in this document.
 
 
 --- middle
 
 # Introduction
 
-This document specifies JSON Object Signing and Encryption (JOSE) {{-JWS}} and CBOR Object Signing and Encryption (COSE) {{-COSE}} serializations for the Stateless Hash-based Digital Signature Algorithm (SLH-DSA), a Post-Quantum Cryptography (PQC) based digital signature scheme standardized in {{FIPS-205}}. Readers may refer to {{Section 2 of ?RFC9814}} for an overview of SLH-DSA hash-based signature algorithm.
+This document specifies JSON Object Signing and Encryption (JOSE) {{-JWS}} and CBOR Object Signing and Encryption (COSE) {{-COSE}} serializations for the Stateless Hash-Based Digital Signature Algorithm (SLH-DSA), a Post-Quantum Cryptography (PQC) based digital signature scheme standardized in {{FIPS-205}}. Readers may refer to {{Section 2 of RFC9814}} for an overview of the SLH-DSA hash-based signature algorithm.
 
 This document builds on the Algorithm Key Pair (AKP) type, as defined in {{-ML-DSA}}. The AKP type enables flexible representation of keys used across different post-quantum cryptographic algorithms, including SLH-DSA. Some illustrative examples are provided in {{sec-examples}}.
 
@@ -130,8 +130,8 @@ This document registers the following algorithms in {{-IANA.cose}}:
 
 | Name       | alg | Description |
 |-------------|------|-------------|
-| SLH-DSA-SHA2-128s  | TBD1 (-51) | CBOR Object Signing Algorithm for SLH-DSA-SHA2-128s |
-| SLH-DSA-SHAKE-128s | TBD2 (-52) | CBOR Object Signing Algorithm for SLH-DSA-SHAKE-128s |
+| SLH-DSA-SHA2-128s  | TBD1 (-61) | CBOR Object Signing Algorithm for SLH-DSA-SHA2-128s |
+| SLH-DSA-SHAKE-128s | TBD2 (-62) | CBOR Object Signing Algorithm for SLH-DSA-SHAKE-128s |
 {: #cose-algorithms align="left" title="COSE Algorithms for SLH-DSA"}
 
 {{FIPS-205}} defines twelve parameter sets in total, across three NIST
@@ -169,7 +169,7 @@ The SLH-DSA algorithm family uses the AKP key type, as defined in {{-ML-DSA}}. R
 
 The specific algorithms for SLH-DSA, namely SLH-DSA-SHA2-128s and SLH-DSA-SHAKE-128s, are defined in this document and are used in the `alg` value of an AKP key representation to specify the corresponding algorithm.
 
-{{Section 9.3 of FIPS-205}} represents an SLH-DSA public key as `PK = (PK.seed, PK.root)`,
+Section 9.1 of {{FIPS-205}} represents an SLH-DSA public key as `PK = (PK.seed, PK.root)`,
 where each component is `n` bytes. An SLH-DSA private key is represented as
 `SK = (SK.seed, SK.prf, PK.seed, PK.root)`, where each component is `n`
 bytes. The value of `n` for each parameter set is defined in Table 2 of
@@ -536,7 +536,7 @@ The following registration templates are provided in accordance with the procedu
 ### SLH-DSA-SHA2-128s
 
 * Name: SLH-DSA-SHA2-128s
-* Value: TBD1 (requested assignment -51)
+* Value: TBD1 (requested assignment -61)
 * Description: CBOR Object Signing Algorithm for SLH-DSA-SHA2-128s
 * Capabilities: `[kty]`
 * Change Controller: IETF
@@ -546,7 +546,7 @@ The following registration templates are provided in accordance with the procedu
 ### SLH-DSA-SHAKE-128s
 
 * Name: SLH-DSA-SHAKE-128s
-* Value: TBD2 (requested assignment -52)
+* Value: TBD2 (requested assignment -62)
 * Description: CBOR Object Signing Algorithm for SLH-DSA-SHAKE-128s
 * Capabilities: `[kty]`
 * Change Controller: IETF
@@ -557,7 +557,7 @@ The following registration templates are provided in accordance with the procedu
 
 IANA is requested to add the following entries to the "JSON Web Signature and Encryption Algorithms" registry under the "JSON Object Signing and Encryption (JOSE)" registry group.
 
-The following completed registrations are provided as described in {{-JWA}}.
+The following registration templates are provided as described in {{-JWA}}.
 
 ### SLH-DSA-SHA2-128s
 
