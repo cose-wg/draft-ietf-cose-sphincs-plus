@@ -5,10 +5,10 @@
 CBOR Object Signing and Encryption                            M. Prorock
 Internet-Draft                                                  mesur.io
 Intended status: Standards Track                               O. Steele
-Expires: 11 June 2027                                       Tradeverifyd
+Expires: 14 June 2027                                       Tradeverifyd
                                                            H. Tschofenig
                                                                 UniBw M.
-                                                         8 December 2026
+                                                        11 December 2026
 
 
                        SLH-DSA for JOSE and COSE
@@ -58,7 +58,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 11 June 2027.
+   This Internet-Draft will expire on 14 June 2027.
 
 Copyright Notice
 
@@ -329,19 +329,27 @@ Table of Contents
 
 6.2.  SHA-2-Based Parameter Sets
 
+   The algorithms registered in this document are not affected by the
+   known attacks that exploit the 256-bit chaining state of SHA-256.
+
    SHA-256 is a Merkle-Damgaard construction with a 256-bit chaining
-   state.  Attacks that exploit collisions of this state can reduce the
-   security of hash-based signature schemes that use SHA-256 to target
-   more than 128 bits of security.  Such a weakness was found in
-   SPHINCS+ at security category 5 [Perlner2022], and FIPS 205 therefore
-   uses SHA-512 for the affected functions in its SHA-2-based parameter
-   sets for security categories 3 and 5 (see Appendix A of [FIPS-205]).
-   Similar attacks have since been described for the SHA-256-based
-   parameter sets of the stateful hash-based signature schemes HSS/LMS
-   and XMSS [Strenzke2026b] [Guo2026].  SLH-DSA-SHA2-128s, the only SHA-
-   2-based algorithm registered in this document, targets security
-   category 1, for which the chaining state of SHA-256 is twice as wide
-   as the security parameter n.  SLH-DSA-SHAKE-128s does not use a
+   state.  A collision on this state can be found with about 2^128 hash
+   computations, regardless of the security level targeted by the scheme
+   that uses SHA-256.  Attacks that exploit such collisions can
+   therefore reduce the security of hash-based signature schemes that
+   use SHA-256 to target more than 128 bits of security.  Such a
+   weakness was found in SPHINCS+ at security category 5 [Perlner2022],
+   and FIPS 205 therefore uses SHA-512 for the affected functions in its
+   SHA-2-based parameter sets for security categories 3 and 5 (see
+   Appendix A of [FIPS-205]).  Similar attacks have since been described
+   for the SHA-256-based parameter sets of the stateful hash-based
+   signature schemes HSS/LMS and XMSS [Strenzke2026b] [Guo2026].
+
+   SLH-DSA-SHA2-128s, the only SHA-2-based algorithm registered in this
+   document, targets security category 1.  Its security parameter n is
+   128 bits, half the width of the chaining state, so a collision on the
+   chaining state costs as much as the targeted security level and the
+   attacks provide no advantage.  SLH-DSA-SHAKE-128s does not use a
    Merkle-Damgaard construction.
 
 6.3.  Validating Public Keys
