@@ -79,26 +79,32 @@ informative:
 
 --- abstract
 
-Digital signatures are used within JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE) to protect the integrity and authenticity of messages, such as JSON Web Signatures and signed COSE structures. This document specifies JOSE and COSE serializations for the Stateless Hash-Based Digital Signature Standard (SLH-DSA), a Post-Quantum Cryptography (PQC) digital signature scheme defined in US NIST FIPS 205. The conventions for the associated algorithm identifiers, signatures, public keys, and private keys are also specified.
+Digital signatures are used within JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE) to protect the integrity and authenticity of messages, such as JSON Web Signatures and signed COSE structures. This document specifies JOSE and COSE serializations for the Stateless Hash-based Digital Signature Algorithm (SLH-DSA), a Post-Quantum Cryptography (PQC) digital signature scheme defined in US NIST FIPS 205 (Stateless Hash-Based Digital Signature Standard). The conventions for the associated algorithm identifiers, signatures, public keys, and private keys are also specified in this document.
 
 
 --- middle
 
 # Introduction
 
-This document specifies JSON Object Signing and Encryption (JOSE) {{-JWS}} and CBOR Object Signing and Encryption (COSE) {{-COSE}} serializations for the Stateless Hash-Based Digital Signature Standard (SLH-DSA), a Post-Quantum Cryptography (PQC) based digital signature scheme standardized in {{FIPS-205}}.
+This document specifies JSON Object Signing and Encryption (JOSE) {{-JWS}} and CBOR Object Signing and Encryption (COSE) {{-COSE}} serializations for the Stateless Hash-based Digital Signature Algorithm (SLH-DSA), a Post-Quantum Cryptography (PQC) based digital signature scheme standardized in {{FIPS-205}}. Readers may refer to {{Section 2 of ?RFC9814}} for an overview of SLH-DSA hash-based signature algorithm.
 
-This document builds on the Algorithm Key Pair (AKP) type, as defined in {{-ML-DSA}}. The AKP type enables flexible representation of keys used across different post-quantum cryptographic algorithms, including SLH-DSA.
+This document builds on the Algorithm Key Pair (AKP) type, as defined in {{-ML-DSA}}. The AKP type enables flexible representation of keys used across different post-quantum cryptographic algorithms, including SLH-DSA. Some illustrative examples are provided in {{sec-examples}}.
+
+{{sec-pos-cms}} clarifies the relationship to SLH-DSA in Cryptographic Message Syntax (CMS).
 
 # Terminology
 
 {::boilerplate bcp14-tagged}
 
+The document makes use of the following notation:
+
+`X || Y`: The concatenation of two arrays X and Y.
+
 # The SLH-DSA Algorithm Family
 
 This document registers two SLH-DSA parameter sets at NIST security category 1.
 
-This document introduces the registration of the following algorithms in {{-IANA.jose}}:
+This document registers the following algorithms in {{-IANA.jose}}:
 
 | Name       | alg | Description |
 |-------------|------|-------------|
@@ -106,7 +112,7 @@ This document introduces the registration of the following algorithms in {{-IANA
 | SLH-DSA-SHAKE-128s | SLH-DSA-SHAKE-128s    | JSON Web Signature Algorithm for SLH-DSA-SHAKE-128s |
 {: #jose-algorithms align="left" title="JOSE Algorithms for SLH-DSA"}
 
-This document introduces the registration of the following algorithms in {{-IANA.cose}}:
+This document registers the following algorithms in {{-IANA.cose}}:
 
 | Name       | alg | Description |
 |-------------|------|-------------|
@@ -117,7 +123,7 @@ This document introduces the registration of the following algorithms in {{-IANA
 {{FIPS-205}} defines twelve parameter sets in total, across three NIST
 security categories (1, 3, 5), two hash function families (SHA2 and SHAKE),
 and two size/speed tradeoffs (small `s` and fast `f`). This document
-registers only the two NIST Category 1, "small" parameter sets - one for
+registers only the two NIST category 1, "small" parameter sets - one for
 each hash function family. Limiting the initial registration to a small,
 symmetric set is intended to maximize interoperability among early
 implementations and to keep the JOSE and COSE registries focused.
@@ -143,11 +149,11 @@ experience identifies the need.
 
 Private and public keys are produced to enable the sign and verify operations for each of the SLH-DSA algorithms.
 
-The SLH-DSA Algorithm Family uses the Algorithm Key Pair (AKP) key type, as defined in {{-ML-DSA}}. Reusing AKP gives SLH-DSA keys the same JOSE and COSE parameter names, serialization rules, and thumbprint processing used by other algorithms that use AKP.
+The SLH-DSA algorithm family uses the AKP key type, as defined in {{-ML-DSA}}. Reusing AKP gives SLH-DSA keys the same JOSE and COSE parameter names, serialization rules, and thumbprint processing used by other algorithms that use AKP.
 
 The specific algorithms for SLH-DSA, namely SLH-DSA-SHA2-128s and SLH-DSA-SHAKE-128s, are defined in this document and are used in the `alg` value of an AKP key representation to specify the corresponding algorithm.
 
-{{FIPS-205}} represents an SLH-DSA public key as `PK = (PK.seed, PK.root)`,
+{{Section 9.3 of FIPS-205}} represents an SLH-DSA public key as `PK = (PK.seed, PK.root)`,
 where each component is `n` bytes. An SLH-DSA private key is represented as
 `SK = (SK.seed, SK.prf, PK.seed, PK.root)`, where each component is `n`
 bytes. The value of `n` for each parameter set is defined in Table 2 of
@@ -198,7 +204,7 @@ base64url-encoded JWS signature value is 10475 characters.
 
 # Security Considerations
 
-The security considerations of {{-JWS}}, {{-JWK}} and {{-COSE-Alg}} apply to this specification as well.
+The security considerations of {{-JWS}}, {{-JWK}}, and {{-COSE-Alg}} apply to this specification as well.
 
 A detailed security analysis of SLH-DSA is beyond the scope of this specification; see {{FIPS-205}} for additional details.
 
@@ -302,7 +308,7 @@ originate from a trusted and cryptographically secure source of randomness.
 
 ## New COSE Algorithms
 
-IANA is requested to add the following entries to the COSE Algorithms Registry.
+IANA is requested to add the following entries to the "COSE Algorithms" registry under the "CBOR Object Signing and Encryption (COSE)" registry group.
 
 The following registration templates are provided in accordance with the procedures described in {{-COSE-Alg}}.
 
@@ -328,9 +334,9 @@ The following registration templates are provided in accordance with the procedu
 
 ## New JOSE Algorithms
 
-IANA is requested to add the following entries to the JSON Web Signature and Encryption Algorithms Registry.
+IANA is requested to add the following entries to the "JSON Web Signature and Encryption Algorithms" registry under the "JSON Object Signing and Encryption (JOSE)" registry group.
 
-The following completed registration templates are provided as described in {{-JWA}}.
+The following completed registrations are provided as described in {{-JWA}}.
 
 ### SLH-DSA-SHA2-128s
 
@@ -354,7 +360,7 @@ The following completed registration templates are provided as described in {{-J
 
 --- back
 
-# Relationship to SLH-DSA in CMS
+# Relationship to SLH-DSA in CMS {#sec-pos-cms}
 
 {{RFC9814}} specifies conventions for using SLH-DSA with the Cryptographic
 Message Syntax (CMS). This document follows the same FIPS 205 definition of
@@ -388,7 +394,7 @@ The main differences are protocol and registry choices:
   algorithms they define, and neither defines HashSLH-DSA algorithm
   identifiers for its target protocol.
 
-# Examples
+# Examples {#sec-examples}
 
 These examples were generated using Cloudflare CIRCL and
 cross-validated against the Trail of Bits go-slh-dsa implementation.
