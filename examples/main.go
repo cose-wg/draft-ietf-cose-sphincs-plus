@@ -67,14 +67,13 @@ func main() {
 	fmt.Printf("Seed: %q\n", vectorSeed)
 	genSHA2_128s(outDir)
 	genSHAKE_128s(outDir)
-	genSHA2_128f(outDir)
 
 	fmt.Println("Done.")
 }
 
 func genSHA2_128s(outDir string) {
 	name := "SLH-DSA-SHA2-128s"
-	var coseAlg int64 = -51
+	var coseAlg int64 = -54
 	fmt.Printf("Generating test vectors for %s ...\n", name)
 	dir := filepath.Join(outDir, name)
 	os.MkdirAll(dir, 0o755)
@@ -100,7 +99,7 @@ func genSHA2_128s(outDir string) {
 
 func genSHAKE_128s(outDir string) {
 	name := "SLH-DSA-SHAKE-128s"
-	var coseAlg int64 = -52
+	var coseAlg int64 = -55
 	fmt.Printf("Generating test vectors for %s ...\n", name)
 	dir := filepath.Join(outDir, name)
 	os.MkdirAll(dir, 0o755)
@@ -116,31 +115,6 @@ func genSHAKE_128s(outDir string) {
 	crossValidate(name, params, pubBytes, privBytes, &circlPub, &circlPriv)
 
 	kid := "slh-dsa-shake-128s-kid"
-	payload := []byte("fake")
-
-	generateJOSE(name, dir, pubBytes, privBytes, payload, kid, &circlPriv)
-	generateCOSE(name, coseAlg, dir, pubBytes, privBytes, payload, kid, &circlPriv, params)
-	fmt.Printf("  Test vectors written to %s\n", dir)
-}
-
-func genSHA2_128f(outDir string) {
-	name := "SLH-DSA-SHA2-128f"
-	var coseAlg int64 = -53
-	fmt.Printf("Generating test vectors for %s ...\n", name)
-	dir := filepath.Join(outDir, name)
-	os.MkdirAll(dir, 0o755)
-
-	circlPub, circlPriv, err := slhdsa.GenerateKey(deterministicRand(name), slhdsa.SHA2_128f)
-	if err != nil {
-		fatalf("GenerateKey: %v", err)
-	}
-	pubBytes, _ := circlPub.MarshalBinary()
-	privBytes, _ := circlPriv.MarshalBinary()
-
-	params := tob.SlhDsaSha2_128f()
-	crossValidate(name, params, pubBytes, privBytes, &circlPub, &circlPriv)
-
-	kid := "slh-dsa-sha2-128f-kid"
 	payload := []byte("fake")
 
 	generateJOSE(name, dir, pubBytes, privBytes, payload, kid, &circlPriv)
@@ -176,8 +150,6 @@ func mustLoadPubByName(name string, pubBytes []byte) tob.PublicKey {
 		pk, err = tob.LoadPublicKey(tob.SlhDsaSha2_128s(), pubBytes)
 	case "SLH-DSA-SHAKE-128s":
 		pk, err = tob.LoadPublicKey(tob.SlhDsaShake_128s(), pubBytes)
-	case "SLH-DSA-SHA2-128f":
-		pk, err = tob.LoadPublicKey(tob.SlhDsaSha2_128f(), pubBytes)
 	default:
 		fatalf("unknown algorithm: %s", name)
 	}
@@ -195,8 +167,6 @@ func mustLoadSigByName(name string, sigBytes []byte) tob.Signature {
 		s, err = tob.LoadSignature(tob.SlhDsaSha2_128s(), sigBytes)
 	case "SLH-DSA-SHAKE-128s":
 		s, err = tob.LoadSignature(tob.SlhDsaShake_128s(), sigBytes)
-	case "SLH-DSA-SHA2-128f":
-		s, err = tob.LoadSignature(tob.SlhDsaSha2_128f(), sigBytes)
 	default:
 		fatalf("unknown algorithm: %s", name)
 	}
