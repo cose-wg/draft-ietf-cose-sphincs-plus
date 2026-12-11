@@ -292,19 +292,27 @@ could be defined in a future specification.
 
 ## SHA-2-Based Parameter Sets
 
+The algorithms registered in this document are not affected by the known
+attacks that exploit the 256-bit chaining state of SHA-256.
+
 SHA-256 is a Merkle-Damgaard construction with a 256-bit chaining state.
-Attacks that exploit collisions of this state can reduce the security of
+A collision on this state can be found with about 2^128 hash computations,
+regardless of the security level targeted by the scheme that uses SHA-256.
+Attacks that exploit such collisions can therefore reduce the security of
 hash-based signature schemes that use SHA-256 to target more than 128 bits
 of security. Such a weakness was found in SPHINCS+ at security category 5
 {{Perlner2022}}, and FIPS 205 therefore uses SHA-512 for the affected
 functions in its SHA-2-based parameter sets for security categories 3 and 5
 (see Appendix A of {{FIPS-205}}). Similar attacks have since been described
 for the SHA-256-based parameter sets of the stateful hash-based signature
-schemes HSS/LMS and XMSS {{Strenzke2026b}} {{Guo2026}}. SLH-DSA-SHA2-128s,
-the only SHA-2-based algorithm registered in this document, targets
-security category 1, for which the chaining state of SHA-256 is twice as
-wide as the security parameter `n`. SLH-DSA-SHAKE-128s does not use a
-Merkle-Damgaard construction.
+schemes HSS/LMS and XMSS {{Strenzke2026b}} {{Guo2026}}.
+
+SLH-DSA-SHA2-128s, the only SHA-2-based algorithm registered in this
+document, targets security category 1. Its security parameter `n` is 128
+bits, half the width of the chaining state, so a collision on the chaining
+state costs as much as the targeted security level and the attacks provide
+no advantage. SLH-DSA-SHAKE-128s does not use a Merkle-Damgaard
+construction.
 
 ## Validating Public Keys
 
