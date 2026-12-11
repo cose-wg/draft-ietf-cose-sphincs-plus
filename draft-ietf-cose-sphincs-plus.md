@@ -74,6 +74,16 @@ informative:
   RFC9995:
   RFC9814:
   RFC9909:
+  SLotH:
+    title: "Accelerating SLH-DSA by Two Orders of Magnitude with a Single Hash Unit"
+    author:
+      - name: Markku-Juhani O. Saarinen
+        ins: M-J. Saarinen
+    date: 2024
+    seriesinfo:
+      "Cryptology ePrint Archive": "Paper 2024/367"
+      DOI: 10.1007/978-3-031-68376-3_9
+    target: https://eprint.iacr.org/2024/367
 
 ---
 
@@ -118,9 +128,9 @@ This document introduces the registration of the following algorithms in {{-IANA
 security categories (1, 3, 5), two hash function families (SHA2 and SHAKE),
 and two size/speed tradeoffs (small `s` and fast `f`). This document
 registers only the two NIST Category 1, "small" parameter sets - one for
-each hash function family. Limiting the initial registration to a small,
-symmetric set is intended to maximize interoperability among early
-implementations and to keep the JOSE and COSE registries focused.
+each hash function family. Limiting the initial registration to a small
+set is intended to maximize interoperability among early implementations
+and to keep the JOSE and COSE registries focused.
 
 SLH-DSA is expected to be most relevant for deployments that specifically
 need a stateless hash-based digital signature scheme, or that want algorithmic
@@ -137,7 +147,9 @@ document MUST NOT be used with `hash_slh_sign` or `hash_slh_verify`.
 
 Future documents may register additional SLH-DSA parameter sets, including
 higher security categories or the "fast" variants, as deployment
-experience identifies the need.
+experience identifies the need. Future documents may also register
+algorithms that use SLH-DSA parameter sets with `hash_slh_sign` and
+`hash_slh_verify` (see {{pre-hash-and-hashing-considerations}}).
 
 # SLH-DSA Keys
 
@@ -270,11 +282,13 @@ recomputed value is compared with the value in the private key.
 
 ## Side-Channel Attacks
 
-Implementations of the signing algorithm SHOULD protect the secret key from side-channel attacks. Any implementation of SLH-DSA signing algorithms SHOULD employ at least the following best practices:
-
-- Constant-time operation
-- Consistent instruction sequence and memory access
-- Uniform sampling without information leakage
+Implementations of the signing algorithm SHOULD protect the private key
+from side-channel attacks. Not all parts of the signing operation need to
+be constant time. Only the operations that process the private key, or
+secret values derived from it, need this protection {{SLotH}}. In
+addition, passive power and emissions side-channel attacks can leak the
+SLH-DSA private key. Countermeasures against these attacks are described
+in {{SLotH}}.
 
 ## Deterministic and Randomized Signing
 
