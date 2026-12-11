@@ -1,0 +1,1235 @@
+
+
+
+
+CBOR Object Signing and Encryption                            M. Prorock
+Internet-Draft                                                  mesur.io
+Intended status: Standards Track                               O. Steele
+Expires: 14 June 2027                                       Tradeverifyd
+                                                           H. Tschofenig
+                                                                UniBw M.
+                                                        11 December 2026
+
+
+                       SLH-DSA for JOSE and COSE
+                  draft-ietf-cose-sphincs-plus-latest
+
+Abstract
+
+   Digital signatures are used within JSON Object Signing and Encryption
+   (JOSE) and CBOR Object Signing and Encryption (COSE) to protect the
+   integrity and authenticity of messages, such as JSON Web Signatures
+   and signed COSE structures.  This document specifies JOSE and COSE
+   serializations for the Stateless Hash-Based Digital Signature
+   Algorithm (SLH-DSA), a Post-Quantum Cryptography (PQC) digital
+   signature scheme defined in US NIST FIPS 205 (Stateless Hash-Based
+   Digital Signature Standard).  The conventions for the associated
+   algorithm identifiers, signatures, public keys, and private keys are
+   also specified in this document.
+
+About This Document
+
+   This note is to be removed before publishing as an RFC.
+
+   The latest revision of this draft can be found at https://cose-
+   wg.github.io/draft-ietf-cose-sphincs-plus/draft-ietf-cose-sphincs-
+   plus.html.  Status information for this document may be found at
+   https://datatracker.ietf.org/doc/draft-ietf-cose-sphincs-plus/.
+
+   Discussion of this document takes place on the CBOR Object Signing
+   and Encryption Working Group mailing list (mailto:cose@ietf.org),
+   which is archived at https://mailarchive.ietf.org/arch/browse/cose/.
+   Subscribe at https://www.ietf.org/mailman/listinfo/cose/.
+
+   Source for this draft and an issue tracker can be found at
+   https://github.com/cose-wg/draft-ietf-cose-sphincs-plus.
+
+Status of This Memo
+
+   This Internet-Draft is submitted in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+   Internet-Drafts are working documents of the Internet Engineering
+   Task Force (IETF).  Note that other groups may also distribute
+   working documents as Internet-Drafts.  The list of current Internet-
+   Drafts is at https://datatracker.ietf.org/drafts/current/.
+
+   Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time.  It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   This Internet-Draft will expire on 14 June 2027.
+
+Copyright Notice
+
+   Copyright (c) 2026 IETF Trust and the persons identified as the
+   document authors.  All rights reserved.
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents (https://trustee.ietf.org/
+   license-info) in effect on the date of publication of this document.
+   Please review these documents carefully, as they describe your rights
+   and restrictions with respect to this document.  Code Components
+   extracted from this document must include Revised BSD License text as
+   described in Section 4.e of the Trust Legal Provisions and are
+   provided without warranty as described in the Revised BSD License.
+
+Table of Contents
+
+   1.  Introduction
+   2.  Terminology
+   3.  The SLH-DSA Algorithm Family
+   4.  SLH-DSA Keys
+   5.  Signing and Verification
+   6.  Security Considerations
+     6.1.  Pre-Hash and Hashing Considerations
+     6.2.  Validating Public Keys
+     6.3.  Side-Channel Attacks
+     6.4.  Deterministic and Randomized Signing
+     6.5.  Randomness Considerations
+   7.  IANA Considerations
+     7.1.  New COSE Algorithms
+       7.1.1.  SLH-DSA-SHA2-128s
+       7.1.2.  SLH-DSA-SHAKE-128s
+     7.2.  New JOSE Algorithms
+       7.2.1.  SLH-DSA-SHA2-128s
+       7.2.2.  SLH-DSA-SHAKE-128s
+   8.  References
+     8.1.  Normative References
+     8.2.  Informative References
+   Appendix A.  Relationship to SLH-DSA in CMS
+   Appendix B.  Examples
+     B.1.  JOSE
+       B.1.1.  SLH-DSA-SHA2-128s
+       B.1.2.  SLH-DSA-SHAKE-128s
+     B.2.  COSE
+       B.2.1.  SLH-DSA-SHA2-128s
+       B.2.2.  SLH-DSA-SHAKE-128s
+   Acknowledgments
+   Contributors
+   Authors' Addresses
+
+1.  Introduction
+
+   This document specifies JSON Object Signing and Encryption (JOSE)
+   [RFC7515] and CBOR Object Signing and Encryption (COSE) [RFC9052]
+   serializations for the Stateless Hash-Based Digital Signature
+   Algorithm (SLH-DSA), a Post-Quantum Cryptography (PQC) based digital
+   signature scheme standardized in [FIPS-205].  Readers may refer to
+   Section 2 of [RFC9814] for an overview of the SLH-DSA hash-based
+   signature algorithm.
+
+   This document builds on the Algorithm Key Pair (AKP) type, as defined
+   in [RFC9964].  The AKP type enables flexible representation of keys
+   used across different post-quantum cryptographic algorithms,
+   including SLH-DSA.  Some illustrative examples are provided in
+   Appendix B.
+
+   Appendix A clarifies the relationship to SLH-DSA in Cryptographic
+   Message Syntax (CMS).
+
+2.  Terminology
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this document are to be interpreted as described in
+   BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all
+   capitals, as shown here.
+
+   The document makes use of the following notation:
+
+   X || Y: The concatenation of two arrays X and Y.
+
+3.  The SLH-DSA Algorithm Family
+
+   This document registers two SLH-DSA parameter sets at NIST security
+   category 1.
+
+   This document registers the following algorithms in [IANA.jose]:
+
+   +====================+====================+====================+
+   | Name               | alg                | Description        |
+   +====================+====================+====================+
+   | SLH-DSA-SHA2-128s  | SLH-DSA-SHA2-128s  | JSON Web Signature |
+   |                    |                    | Algorithm for SLH- |
+   |                    |                    | DSA-SHA2-128s      |
+   +--------------------+--------------------+--------------------+
+   | SLH-DSA-SHAKE-128s | SLH-DSA-SHAKE-128s | JSON Web Signature |
+   |                    |                    | Algorithm for SLH- |
+   |                    |                    | DSA-SHAKE-128s     |
+   +--------------------+--------------------+--------------------+
+
+                 Table 1: JOSE Algorithms for SLH-DSA
+
+   This document registers the following algorithms in [IANA.cose]:
+
+   +====================+============+===============================+
+   | Name               | alg        | Description                   |
+   +====================+============+===============================+
+   | SLH-DSA-SHA2-128s  | TBD1 (-54) | CBOR Object Signing Algorithm |
+   |                    |            | for SLH-DSA-SHA2-128s         |
+   +--------------------+------------+-------------------------------+
+   | SLH-DSA-SHAKE-128s | TBD2 (-55) | CBOR Object Signing Algorithm |
+   |                    |            | for SLH-DSA-SHAKE-128s        |
+   +--------------------+------------+-------------------------------+
+
+                   Table 2: COSE Algorithms for SLH-DSA
+
+   [FIPS-205] defines twelve parameter sets in total, across three NIST
+   security categories (1, 3, 5), two hash function families (SHA2 and
+   SHAKE), and two size/speed tradeoffs (small s and fast f).  This
+   document registers only the two NIST category 1, "small" parameter
+   sets - one for each hash function family.  Limiting the initial
+   registration to a small, symmetric set is intended to maximize
+   interoperability among early implementations and to keep the JOSE and
+   COSE registries focused.
+
+   SLH-DSA is expected to be most relevant for deployments that
+   specifically need a stateless hash-based digital signature scheme, or
+   that want algorithmic diversity as a fallback to other post-quantum
+   signature schemes.  Firmware signing in embedded systems is often
+   cited as a primary use case for this algorithm.  Registration of
+   these algorithms does not imply that every general-purpose JOSE or
+   COSE implementation is expected to support them.
+
+   The algorithms registered in this document identify pure SLH-DSA, as
+   specified by slh_sign in Section 10.2.1 of [FIPS-205] and slh_verify
+   in Section 10.3 of [FIPS-205], instantiated with the parameter set of
+   the same name from Table 2 of [FIPS-205].  The algorithms registered
+   in this document MUST NOT be used with hash_slh_sign or
+   hash_slh_verify.
+
+   Future documents may register additional SLH-DSA parameter sets,
+   including higher security categories or the "fast" variants, as
+   deployment experience identifies the need.
+
+4.  SLH-DSA Keys
+
+   Private and public keys are produced to enable the sign and verify
+   operations for each of the SLH-DSA algorithms.
+
+   The SLH-DSA algorithm family uses the AKP key type, as defined in
+   [RFC9964].  Reusing AKP gives SLH-DSA keys the same JOSE and COSE
+   parameter names, serialization rules, and thumbprint processing used
+   by other algorithms that use AKP.
+
+   The specific algorithms for SLH-DSA, namely SLH-DSA-SHA2-128s and
+   SLH-DSA-SHAKE-128s, are defined in this document and are used in the
+   alg value of an AKP key representation to specify the corresponding
+   algorithm.
+
+   Section 9.1 of [FIPS-205] represents an SLH-DSA public key as PK =
+   (PK.seed, PK.root), where each component is n bytes.  An SLH-DSA
+   private key is represented as SK = (SK.seed, SK.prf, PK.seed,
+   PK.root), where each component is n bytes.  The value of n for each
+   parameter set is defined in Table 2 of [FIPS-205].
+
+   For SLH-DSA AKP keys, the pub parameter MUST contain the SLH-DSA
+   public key PK.seed || PK.root.  The priv parameter, when present,
+   MUST contain the SLH-DSA private key SK.seed || SK.prf || PK.seed ||
+   PK.root and MUST NOT be present in public keys.
+
+   For the two algorithms registered in this document, n is 16 bytes.
+   Therefore, pub MUST be 32 bytes and priv, when present, MUST be 64
+   bytes.
+
+   The compact size of SLH-DSA public keys can be useful when JSON Web
+   Keys (JWKs) [RFC7517] are used to convey verification keys, including
+   by protocols that use JWKs independently of JWS signatures.
+
+   Thumbprints for SLH-DSA keys are computed according to the process
+   described in [RFC9964].
+
+5.  Signing and Verification
+
+   Signatures are produced and verified using the procedures defined in
+   [FIPS-205].  The SLH-DSA signing function takes a context string ctx
+   as input.  For the algorithms registered in this document, the ctx
+   parameter MUST be the empty string.  Implementations that produce or
+   accept a non-empty ctx value will not interoperate.
+
+   Here the empty string is the zero-length byte string, that is, a ctx
+   value whose length is zero.  Some cryptographic interfaces represent
+   an absent context as a nil or NULL value rather than as a zero-length
+   byte string; where such a representation exists, it is equivalent to
+   the empty context string for the algorithms registered in this
+   document.  Implementations MUST NOT substitute a placeholder value
+   for the empty context string.  In particular, a single zero byte is a
+   context string of length one, not the empty context string.  As
+   described in Sections 10.2.1 and 10.3 of [FIPS-205], pure SLH-DSA
+   signing and verification construct the message input by prepending a
+   one-byte domain separator, a one-byte encoding of the length of ctx,
+   and ctx itself to the content to be signed.  For the algorithms
+   registered in this document that prefix is therefore two zero bytes,
+   and a signature produced over any other prefix will not verify.
+
+   Signatures are encoded as the byte strings produced by the signature
+   generation algorithms in [FIPS-205].  When producing JSON Web
+   Signatures, the signature byte strings are base64url encoded, as
+   defined in Section 2 of [RFC7515].  When producing COSE signatures,
+   no encoding is needed; see Section 4 of [RFC9052] for more details on
+   how COSE signatures are created.  For the algorithms registered in
+   this document, the signature byte string is 7856 bytes, as specified
+   in Table 2 of [FIPS-205].  The corresponding base64url-encoded JWS
+   signature value is 10475 characters.
+
+6.  Security Considerations
+
+   The security considerations of [RFC7515], [RFC7517], and [RFC9053]
+   apply to this specification as well.
+
+   A detailed security analysis of SLH-DSA is beyond the scope of this
+   specification; see [FIPS-205] for additional details.
+
+   The following considerations apply to all parameter sets described in
+   this specification.
+
+6.1.  Pre-Hash and Hashing Considerations
+
+   [FIPS-205] defines two variants of the signature scheme: SLH-DSA,
+   which takes the message directly as input, and HashSLH-DSA, which
+   applies an external pre-hash to the message before invocation.  This
+   document specifies only SLH-DSA for use with JOSE and COSE.  HashSLH-
+   DSA is out of scope.
+
+   A key identified by an SLH-DSA algorithm identifier defined in this
+   document MUST NOT be used to generate or verify a HashSLH-DSA
+   signature, and vice versa.  The same constraint is described for
+   X.509 deployments in [RFC9909].
+
+   This document does not define or register separate HashSLH-DSA
+   algorithm identifiers for JOSE or COSE.  Doing so would require
+   distinct algorithm registrations and would introduce additional
+   implementation and interoperability complexity.
+
+   For many JOSE and COSE use cases, this restriction is acceptable
+   because the application can already structure the signed content in a
+   way that limits the amount of data processed directly by the
+   signature algorithm.  In particular, COSE applications that need to
+   sign large payloads, detached content, or remotely held content may
+   use the COSE Hash Envelope mechanism [RFC9995].  JOSE applications
+   with similar operational requirements can use a detached JWS payload,
+   or can define an application-specific signed payload that carries the
+   digest value, the digest algorithm, and the rules for recomputing and
+   comparing the digest.
+
+   Hash Envelope can provide operational properties similar to those
+   sought from a pre-hash signature mode, such as reduced data transfer
+   to a signer, reduced buffering requirements, and simplified remote-
+   signing workflows.  However, Hash Envelope is not cryptographically
+   equivalent to HashSLH-DSA.  HashSLH-DSA binds the identity of the
+   pre-hash function into the signature through a domain separator
+   inside the signing algorithm; Hash Envelope carries the digest and
+   the digest algorithm at the COSE layer, outside the signature's
+   domain separator.
+
+   Applications that use Hash Envelope, or an application-specific JOSE
+   digest payload, together with SLH-DSA need to ensure that the digest
+   is recomputed over the original content and compared with the signed
+   digest before treating the signature as valid for that content.
+   Profiles that rely on this construction SHOULD specify the permitted
+   hash algorithms and the verification procedure explicitly.
+
+   If future deployment experience shows clear demand for algorithm-
+   level pre-hash semantics in JOSE or COSE, separate registrations for
+   HashSLH-DSA could be defined in a future specification.
+
+6.2.  Validating Public Keys
+
+   Before using an SLH-DSA AKP key, implementations MUST validate all
+   algorithm-related key parameters.  For the algorithms registered in
+   this document, the alg parameter MUST identify one of the SLH-DSA
+   algorithms registered in this document and the pub parameter MUST be
+   present and MUST have the length specified in Section 4.
+
+   These checks correspond to the public key validation requirement in
+   Section 3.1 of [FIPS-205], which requires implementations to verify
+   that the public key is 2n bytes in length.  If assurance of private-
+   key possession is obtained via regeneration, the private key checks
+   in Section 3.1 of [FIPS-205] also apply: the private key is checked
+   to be 4n bytes in length, PK.root is recomputed from SK.seed and
+   PK.seed, and the recomputed value is compared with the value in the
+   private key.
+
+6.3.  Side-Channel Attacks
+
+   Implementations of the signing algorithm SHOULD protect the secret
+   key from side-channel attacks.  Any implementation of SLH-DSA signing
+   algorithms SHOULD employ at least the following best practices:
+
+   *  Constant-time operation
+
+   *  Consistent instruction sequence and memory access
+
+   *  Uniform sampling without information leakage
+
+6.4.  Deterministic and Randomized Signing
+
+   [FIPS-205] permits both deterministic and randomized (hedged)
+   signing.  The choice of mode is implementation-defined; signatures
+   produced under either mode are verifiable with the same public key,
+   and verifiers cannot and need not distinguish them.
+
+   Deterministic signing is simpler and removes a runtime dependency on
+   a random number generator at signing time.  Randomized signing offers
+   improved resistance to fault and side-channel attacks that target the
+   signing operation, at the cost of requiring a high-quality random
+   source on every invocation.
+
+   Implementations that select randomized signing MUST source the per-
+   signature randomness from a trusted and cryptographically secure
+   source as described in Section 9.2 of [FIPS-205].
+
+6.5.  Randomness Considerations
+
+   All random values used by SLH-DSA key generation or randomized
+   signing MUST originate from a trusted and cryptographically secure
+   source of randomness.
+
+7.  IANA Considerations
+
+7.1.  New COSE Algorithms
+
+   IANA is requested to add the following entries to the "COSE
+   Algorithms" registry under the "CBOR Object Signing and Encryption
+   (COSE)" registry group.
+
+   The following registration templates are provided in accordance with
+   the procedures described in [RFC9053].
+
+7.1.1.  SLH-DSA-SHA2-128s
+
+   *  Name: SLH-DSA-SHA2-128s
+
+   *  Value: TBD1 (requested assignment -54)
+
+   *  Description: CBOR Object Signing Algorithm for SLH-DSA-SHA2-128s
+
+   *  Capabilities: [kty]
+
+   *  Change Controller: IETF
+
+   *  Reference: RFC XXXX
+
+   *  Recommended: Yes
+
+7.1.2.  SLH-DSA-SHAKE-128s
+
+   *  Name: SLH-DSA-SHAKE-128s
+
+   *  Value: TBD2 (requested assignment -55)
+
+   *  Description: CBOR Object Signing Algorithm for SLH-DSA-SHAKE-128s
+
+   *  Capabilities: [kty]
+
+   *  Change Controller: IETF
+
+   *  Reference: RFC XXXX
+
+   *  Recommended: Yes
+
+7.2.  New JOSE Algorithms
+
+   IANA is requested to add the following entries to the "JSON Web
+   Signature and Encryption Algorithms" registry under the "JSON Object
+   Signing and Encryption (JOSE)" registry group.
+
+   The following registration templates are provided as described in
+   [RFC7518].
+
+7.2.1.  SLH-DSA-SHA2-128s
+
+   *  Algorithm Name: SLH-DSA-SHA2-128s
+
+   *  Algorithm Description: SLH-DSA-SHA2-128s as described in FIPS 205.
+
+   *  Algorithm Usage Location(s): alg
+
+   *  JOSE Implementation Requirements: Optional
+
+   *  Change Controller: IETF
+
+   *  Specification Document(s): RFC XXXX
+
+   *  Algorithm Analysis Documents(s): [FIPS-205]
+
+7.2.2.  SLH-DSA-SHAKE-128s
+
+   *  Algorithm Name: SLH-DSA-SHAKE-128s
+
+   *  Algorithm Description: SLH-DSA-SHAKE-128s as described in FIPS
+      205.
+
+   *  Algorithm Usage Location(s): alg
+
+   *  JOSE Implementation Requirements: Optional
+
+   *  Change Controller: IETF
+
+   *  Specification Document(s): RFC XXXX
+
+   *  Algorithm Analysis Documents(s): [FIPS-205]
+
+8.  References
+
+8.1.  Normative References
+
+   [FIPS-205] "Stateless Hash-Based Digital Signature Standard", n.d.,
+              <https://doi.org/10.6028/NIST.FIPS.205>.
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119,
+              DOI 10.17487/RFC2119, March 1997,
+              <https://www.rfc-editor.org/rfc/rfc2119>.
+
+   [RFC7515]  Jones, M., Bradley, J., and N. Sakimura, "JSON Web
+              Signature (JWS)", RFC 7515, DOI 10.17487/RFC7515, May
+              2015, <https://www.rfc-editor.org/rfc/rfc7515>.
+
+   [RFC7517]  Jones, M., "JSON Web Key (JWK)", RFC 7517,
+              DOI 10.17487/RFC7517, May 2015,
+              <https://www.rfc-editor.org/rfc/rfc7517>.
+
+   [RFC7518]  Jones, M., "JSON Web Algorithms (JWA)", RFC 7518,
+              DOI 10.17487/RFC7518, May 2015,
+              <https://www.rfc-editor.org/rfc/rfc7518>.
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
+              May 2017, <https://www.rfc-editor.org/rfc/rfc8174>.
+
+   [RFC9052]  Schaad, J., "CBOR Object Signing and Encryption (COSE):
+              Structures and Process", STD 96, RFC 9052,
+              DOI 10.17487/RFC9052, August 2022,
+              <https://www.rfc-editor.org/rfc/rfc9052>.
+
+   [RFC9053]  Schaad, J., "CBOR Object Signing and Encryption (COSE):
+              Initial Algorithms", RFC 9053, DOI 10.17487/RFC9053,
+              August 2022, <https://www.rfc-editor.org/rfc/rfc9053>.
+
+   [RFC9964]  Prorock, M. and O. Steele, "ML-DSA for JSON Object Signing
+              and Encryption (JOSE) and CBOR Object Signing and
+              Encryption (COSE)", RFC 9964, DOI 10.17487/RFC9964, May
+              2026, <https://www.rfc-editor.org/rfc/rfc9964>.
+
+8.2.  Informative References
+
+   [IANA.cose]
+              IANA, "CBOR Object Signing and Encryption (COSE)",
+              <https://www.iana.org/assignments/cose>.
+
+   [IANA.jose]
+              IANA, "JSON Object Signing and Encryption (JOSE)",
+              <https://www.iana.org/assignments/jose>.
+
+   [RFC9814]  Housley, R., Fluhrer, S., Kampanakis, P., and B.
+              Westerbaan, "Use of the SLH-DSA Signature Algorithm in the
+              Cryptographic Message Syntax (CMS)", RFC 9814,
+              DOI 10.17487/RFC9814, July 2025,
+              <https://www.rfc-editor.org/rfc/rfc9814>.
+
+   [RFC9909]  Bashiri, K., Fluhrer, S., Gazdag, S., Van Geest, D., and
+              S. Kousidis, "Internet X.509 Public Key Infrastructure --
+              Algorithm Identifiers for the Stateless Hash-Based Digital
+              Signature Algorithm (SLH-DSA)", RFC 9909,
+              DOI 10.17487/RFC9909, December 2025,
+              <https://www.rfc-editor.org/rfc/rfc9909>.
+
+   [RFC9995]  Steele, O., Lasker, S., and H. Birkholz, "CBOR Object
+              Signing and Encryption (COSE) Hash Envelope", RFC 9995,
+              DOI 10.17487/RFC9995, July 2026,
+              <https://www.rfc-editor.org/rfc/rfc9995>.
+
+Appendix A.  Relationship to SLH-DSA in CMS
+
+   [RFC9814] specifies conventions for using SLH-DSA with the
+   Cryptographic Message Syntax (CMS).  This document follows the same
+   FIPS 205 definition of SLH-DSA key material and signatures, but
+   applies it to JOSE and COSE.
+
+   Both specifications use the FIPS 205 public key value PK.seed ||
+   PK.root and private key value SK.seed || SK.prf || PK.seed ||
+   PK.root.  In [RFC9814], these values appear as the SLH-DSA public and
+   private key contents associated with ASN.1 public key and private key
+   containers.  In this document, the same values are carried in AKP pub
+   and priv key parameters.
+
+   The main differences are protocol and registry choices:
+
+   *  [RFC9814] assigns object identifiers for all twelve FIPS 205 SLH-
+      DSA parameter sets.  This document registers only SLH-DSA-
+      SHA2-128s and SLH-DSA-SHAKE-128s for JOSE and COSE.
+
+   *  [RFC9814] identifies SLH-DSA algorithms with ASN.1
+      AlgorithmIdentifier object identifiers whose parameters are
+      absent.  This document identifies them with JOSE algorithm names
+      and COSE algorithm values, and with the alg parameter in AKP keys.
+
+   *  [RFC9814] defines CMS SignedData conventions, including how SLH-
+      DSA is used when CMS signed attributes are present.  This document
+      does not define an equivalent signed-attributes construction.
+      Applications that need to avoid signing large content directly can
+      use JOSE or COSE mechanisms such as detached JWS payloads, COSE
+      Hash Envelope, or application-specific signed digest payloads as
+      discussed in Section 6.1.
+
+   *  Both specifications use pure SLH-DSA with an empty context string
+      for the algorithms they define, and neither defines HashSLH-DSA
+      algorithm identifiers for its target protocol.
+
+Appendix B.  Examples
+
+   These examples were generated using Cloudflare CIRCL and cross-
+   validated against the Trail of Bits go-slh-dsa implementation.  The
+   source code used to generate these examples is available in the
+   examples/ directory of the cose-wg/draft-ietf-cose-sphincs-plus
+   (https://github.com/cose-wg/draft-ietf-cose-sphincs-plus) repository.
+
+B.1.  JOSE
+
+B.1.1.  SLH-DSA-SHA2-128s
+
+   =============== NOTE: '\' line wrapping per RFC 8792 ================
+
+   {
+     "alg": "SLH-DSA-SHA2-128s",
+     "kid": "slh-dsa-sha2-128s-kid",
+     "kty": "AKP",
+     "priv": "\
+   P1d2M4reQEEt09DkH_hmBUPH5mb12TZkfdp6rs2oXjmDHSYmLJWnKQZRp2I6JmQaXPjl\
+                                                    AQXhaDtlSspnzER1ag",
+     "pub": "gx0mJiyVpykGUadiOiZkGlz45QEF4Wg7ZUrKZ8xEdWo"
+   }
+
+          Figure 1: Example SLH-DSA-SHA2-128s Private JSON Web Key
+
+   {
+     "alg": "SLH-DSA-SHA2-128s",
+     "kid": "slh-dsa-sha2-128s-kid",
+     "kty": "AKP",
+     "pub": "gx0mJiyVpykGUadiOiZkGlz45QEF4Wg7ZUrKZ8xEdWo"
+   }
+
+          Figure 2: Example SLH-DSA-SHA2-128s Public JSON Web Key
+
+B.1.2.  SLH-DSA-SHAKE-128s
+
+   =============== NOTE: '\' line wrapping per RFC 8792 ================
+
+   {
+     "alg": "SLH-DSA-SHAKE-128s",
+     "kid": "slh-dsa-shake-128s-kid",
+     "kty": "AKP",
+     "priv": "\
+   Kz9ljgHX1ryVS2nE7Z_KtfIagmK5Oep1CrBYQcgK75DzFnbI9OqaLaMaevKzl1WJDr3m\
+                                                    OmUB9fFg94rq3Lckug",
+     "pub": "8xZ2yPTqmi2jGnrys5dViQ695jplAfXxYPeK6ty3JLo"
+   }
+
+         Figure 3: Example SLH-DSA-SHAKE-128s Private JSON Web Key
+
+   {
+     "alg": "SLH-DSA-SHAKE-128s",
+     "kid": "slh-dsa-shake-128s-kid",
+     "kty": "AKP",
+     "pub": "8xZ2yPTqmi2jGnrys5dViQ695jplAfXxYPeK6ty3JLo"
+   }
+
+          Figure 4: Example SLH-DSA-SHAKE-128s Public JSON Web Key
+
+B.2.  COSE
+
+B.2.1.  SLH-DSA-SHA2-128s
+
+   =============== NOTE: '\' line wrapping per RFC 8792 ================
+
+   {
+     / kty AKP                / 1: 7,
+     / alg SLH-DSA-SHA2-128s  / 3: -54,
+     / kid                    / 2: h'\
+                            736c682d6473612d736861322d313238732d6b6964',
+     / public key             / -1:
+   h'831d26262c95a7290651a7623a26641a5cf8e50105e1683b654aca67cc44756a',
+     / private key            / -2:
+   h'3f5776338ade40412dd3d0e41ff8660543c7e666f5d936647dda7aaecda85e39
+     831d26262c95a7290651a7623a26641a5cf8e50105e1683b654aca67cc44756a',
+   }
+
+                Figure 5: Example SLH-DSA-SHA2-128s COSE Key
+
+   18([
+     <<{
+       / alg SLH-DSA-SHA2-128s / 1: -54,
+     }>>,
+     / unprotected / {},
+     / payload / h'66616b65',
+     / signature /
+   h'75cad5b877b66b4b04fe6566a0be61454eaaf90c86e714929fcf6f29ae9ccae2
+     775d7e7c04147dd0b46176edbc7b6f084f2d56fb0b140370d5a7dd3a8d6d84ed
+     e0b3a2b33b8fff4649887c4a3ded6390557eb086599b857de942d6ad814fa62f
+     3be0fb1aef763fe01bf2f622add578ef2b974be8bb8cc9cdf7d7fbe2dfc6b3b7
+     3265487e7ddaeaecb13a018557788bd219f12ce2464f7489a41cedc4803cb09f
+     52684c7e628f4bbcf5110a0a234d1245bcf827c516a06aeb47c0d77759b34e1f
+     d297ecfc1009457bb751b23a04443f1640673fc365156e5e566d138ad503c3f6
+     3b3642c46d653ba26b55ca27b1767524c5248582c265fca11c4f61de2bcb8503
+     108969827f8ca5371fe32622c5c035d1599061b0b1a85e76dd2eeca4f2b1222a
+     87d490caa117be3dacd6fce9e7234ae18c49258ab64e416cfba793858640a412
+     e13c75118e3548cf2453b73ddfd9cd02869bd9d28945179ac8bab9ce8991209c
+     3ebf761dfd457bf6693e943888a495de7d0c60f162b247e42cd4e28fc0acebe8
+     a9dcb68cbcafe99d5f551dba6e255a8fe3ef819090f143a04a6d3375928e0810
+     ec124b50d6fed96fb67e1bc63eb478c905729195f1ec36615f8a8e52f9409439
+     e468425b3ed797ca14f63b1e220b7b08d866444a5543f95ca834bb17da4c8cb2
+     74ae88bb8146fa922e3b0b0e3eb0cb6dce6f18b5c91c2798fe446f1cecb392b2
+     561e2360c4225a3f0ef5a710b6bd57ba0009b66ec874b098369dab7873a76c78
+     f665f7b0e25d66c12690bd92b2fbe09b27365d808540de11fba7f8fb22b2e8d4
+     4ac7c2006637fdb3e7994d9f2a146d9d6e627f39a6a33caa40f2e06556fc5069
+     d364b77c68e0fce4f74c3a6579f78b9dbeb4a81307a6f7f05c531fdf86fbc66e
+     98dc351c5ba72259e2ea83da733623751a1b6b7b8d59af607195975c27e06953
+     077791902be107f15a752b9665ef63938da07911571aa538f1cf02416a31a1a8
+     c9fb0b5e2148a4c87edb6d84dc5516f7425baa3d4fbcdeb201311b61fda55539
+     cca971e24181c851af76fb0aaca8fd7de8f9b21b9e7854d9e61a9b4121bc73b2
+     1fd04849f2b8fe4d018e037d4a15237af674398b2d7216ad74999ee86ca05178
+     2d2b2641943c8ecb81472df347b6bb041e1c0c3125660e216e4c3c80e6519052
+     84dc24673d4c2da5ca84619eb7c2d5453aba8c775a0a1c2f4d5654bebaa9ee13
+     f51a4f2d4ba795b17a98f9bc120dc9464fca900f3e832f9ed9a74417495975f8
+     f43227ccf7067031e5897a3a6c1c674fab1c57cd7e14a77525121e9bc5860dfb
+     d4dd5ad0a574f04223ab702e16e637055eb5a2aa8052d197344e9214d996e383
+     af3c72e9b488816a6ba8e244073f4900e27f1a51af82c53e5f7989b0eaccf1d5
+     6830824ce278f0823ba49a25c244504fb8eec0cd8825192a9c23e4fdd31efa75
+     9bc408fbe5010ff269a60867cdb14e2729c393b7c410d40e7355905cb280e7d7
+     d9351fab0fff52d1c41043fe65d4e838588a9c602434b045986db4d3884f1a8c
+     1a925a11c593347bbf159b9fc0fe65c6e422d7864c76ab22479c903ab430d759
+     07d2f87104b4146354d6a30a1eb44f696fa34d4bb85a8c1de16e75355a926daa
+     f7d892fc4d36882d24b47c34126e196af8fb9105849cfbd7db92bc37904ae6f5
+     53d7b2fc0436a54b2ad5ad53d293c7c3d2541ff7c474e016ca9c84cb1e3451c1
+     17202085842cfbc0113e8ae26091ff53c724fbb4a78a303c28a7d9b2d50b74d9
+     b57027495b4f6f92a977b67ae0cd61d101ef31d617ec5d40c836925c702605a6
+     47bfb966e5166d0772d98110af3b5e1a4e1468ee0e41245c07d17ef6e360cb94
+     cc6b3084947ee9de55b2ca1a920007b7708b835b87c8f791e8407a8f9a91230d
+     e78b5c65184c43ee048154c5dae50499abce2b8768e13c6cb31a574529bd44c4
+     359b197946607e3f3237a56effc6efc5b4ca8a21bb9ba110e142b256a6e09bcb
+     4aa9eba7e3f62e987aee03998db2c267372e12b5b68559842a5f5182ffc0875b
+     f3ec39d36a12d2c89fa55c6b1a33f4e26dd030e7f0b7989f3820d82eddef9365
+     485b074b082a134d61a3a8d88a24fa960de27552f8ff0b0542952e5ef632a593
+     a36a9da82fd47c7e9130788e68d176e602a33eeca39b76f96b06f40fec2cf685
+     d0d27253ad6dde26112477bdd0eb6d05430bbbe0621735381f76431c4503de3b
+     39e0ab880614f510c2ef5fed2f990699dfa5c1caa8825ee456c4f187f576bdb2
+     1dcee421ded89f1c0e6eaf623629655abee2ed031d2d3809cc336b97119d890b
+     0da1aef8acca6dc53ffc3af50b679e8b79beb6e26c97323de86b5d786f3c013f
+     78f24f9a9b07a08b3bdffc21ebcaa068e5fb871bda42fbde891cd18c222191f3
+     7ccf269c9016d063383578e13eb0553ff1210c55d9fea27af9a0d096ecf86e5a
+     c28cb727e14ee5ca44fe71b11e3b35ac7e92095fae4f08e926c6d3b0742f603c
+     7341db711c2c1f3b99a9e56eb417a965ccb5377e7b4379ba669006dcdf59b355
+     cf556063fa7bd9a91af7ace9336647b81260ca6cce6c199a53f67a4f4cdc2b51
+     959cf5f8eb53d3dcba1b01420a6a58ec9e4adec97ff971caf26a1e6e2588ce55
+     0aefe091960cd10d59a2949165f9b1ebd11fd6c85ee7b06810342e204acc9235
+     9a5dba5c14ba496278a75f2b5bbe2834594779f600ddae58651831a52d20ae72
+     347956c030ed6b15977ae179f0b73d7d1fcd1b6ed79085b4535b71b968424f09
+     88fa38adba18f0fc84ca849f9550bb0f5f9eac41403ba13326255a95838bfa5a
+     afcfe10b3a1ee6274db99497bcf8a75439ea4f152a9d05f626e4fb23924b8179
+     5677e7ecd7f2d553c6bb9d3e80c206ee15a9e26a2eb8f35087b0140401f322b7
+     06b1bf670bac8986a48b7fd90280713b518a174b72c1e0e8bbab49a0e68207ce
+     c0ab9aa8f425a7e3f0f31f20049566bc6578dc996b7a9aabefd667ec9858772d
+     27a12c6b6ebd10c96afab3936c0610f5a947a5412849dea9cf0227a30794c4cc
+     da2088c765ed45f392c8ec0b0afb688a17a45ab95f03032f31018f5b910df2b2
+     f75af79109b1bfb4c82546a68ab782d8ee29c66c8acd45fe1bdb3842f04e17ef
+     f00dd8fef18076ea7c7c54e096089dfe33a280baa5bd4c94406bdf8abda5b42e
+     790194a46dbc0fd5083c2e51719ae55476a03ac10fee92ca8b8422d74e11e0ce
+     099dcb9a343ac664eb1b575810ea4be26adfcb5c701ebd8e97095bcaf155cbcb
+     3030c1b1e609d0cfc0e8f5b2fa2a835d377ba81c90c374bd26a7ef4fed6afe85
+     990726f449000ba243ad001e620f46846405fa0defd194aef2762d30c269b00c
+     8199cafa2e3f3902c2c545a2633fa002ae9ef8529a5183c869605d658a0a213e
+     98f7e7899d4dcfcebeabf4aeafa87eec5f9aa9f02853d80b70db9e57cb9fefd8
+     e5e904963c17360f7fa97d68f03d02ee248327b32e69aba34dcde5a63e484d9f
+     2170054eef59019ede387909aa83e02cd3c88dc116e54b38cd7c95eb899b83a0
+     77c7891aa7d1250af5fef2e2644d532bb5d87537bb34ba89abd611e2275e7be4
+     beb4d54b39fe6c4f8f4237bf75f7146d2edcf69a8b37dad6fb8cb9fe40c4d804
+     a9e78b5de2907f11e5ed44a0ac755fb4c6aadf716e24e68e817bd820ab8d4dd8
+     cbd267a8a780f20a5a015fcc600b089b1af8fc2c466a0f80a3b2c35e84f0310f
+     9e099b604fa86a2dda57c556e988d8e81da5631a4a6c6c15a7304ba3c7681e04
+     501e5da2a1b3d8ca56f3f9acb4107cd0dfe1e7956f8112ac1174e5568f3b1a70
+     2dc83f060a9f6b9a21b54dfbe60a5f836f1be7d458e74c6720df894b39751861
+     76d91838fda01eafafe9b80746204faa9149a20a3f4b4b34cd8e95b51ed33d66
+     10d3656c0f8f6ecc6f967fe135ebd6d5bbcfd140b3fa9a706e6e04eab88219be
+     a4eb80fa0ff8b823e2c9e38e3614465376739750ab2e90ad61f3f005abf4a4ed
+     ead89796fdc9b890570d364a6030073ee8d70065951c1c1250840bb37ba82604
+     7fa4b836cc7c2e22919cd4b52f93af2013e0486a164837ecf19cb15132127e09
+     7f0ff0a8c646be5e4a6dad7c8e5d427a4a7ed55d7a0b9af12f99d8cc90e7c5d1
+     f05e95f45be3046665873659dfb0117b7e419ec75713adec19cd09ea3704ce1c
+     b5ee8a1d011df848e0eb51c7b614ae7536ca692e78bb44fd4bc0c43a9f158efd
+     cc888890a3620593bb8a2ef29e927eb85166ad87cf75eba561ace3fbb6dd50c3
+     71a72aead24018a64c1aadbc012d9029be51d72af7f60044dd70fad2f296a16f
+     738a5663133ef3d371de24b471b9d71fb3bcfb75b403ea25e550f232a87a7f3e
+     59ee849af97c42b855b02d3a21c82f41d30c96a423393218a1b063604162278b
+     9fed407f1066b5f68dced9a27225843c6c577943ccb6d64c084f2915e3a2c17c
+     ae61f7282c7c3b11c18618f124197b28ef1169cd9ae53a1f0c496a10d6220779
+     76ad99e75c28cb9c48b894a7755ec39aef601ed196a2a2eca52276816300c480
+     6c678a6365494a5f00f9696a5f9d50570664d292b1ad2a155fdbb258db50de4a
+     f151d5e3c154d0536518a5a17a0e46bfa2cf52450e861745778ee7840dd61600
+     5dbe88fc747e724f5059b0b142220f5f7448be9f61d3a2f9574c89d67371b9b7
+     564ce7a751830fe2c7eec474343b84f140241a644624104c342e7750bf24b6c9
+     bdac5307159097f7e3eaa15cf204c0ecfbe3d16ca1d74773dc5c16c881a15896
+     aacfe3f8de77834af8b810cc51ed94fd5c3937470ae05d56963fe99a2da40c48
+     9b731b33f88ceea0dd5dc49d2c89357b97e536da8e9cf4dd01936bd77a999258
+     a0482e64acff3213c8157077d8fce91398b2a3feb314c2d79984bd7c6511a7b2
+     3e122afdee41eacedcae245bb61f97732848b72fae95bf7c59246e685a1be87d
+     2070e0d294d461e3582e7ce7ee997341155ce1595d81ceeeb93b613525c276ce
+     24460eb3e0ff330c9095da2b5d321ad720e921f67aa35b5447bd303881d23c4f
+     01788d08af6a47b5408ac37a60b910b01b10ece55f240c02d08880ad021d1589
+     3f9b3692a36c64cf0eee899c0b97d4167ea77044178c3893a4b20fc63b8abdc5
+     3973ae77d85abeb03d08c1fc3613a2514b154ef839a4a40cf4268f5d928fd551
+     a78a2a93cbcb8a76805a60f120f832f0741706218d8dc60fba769ab0b5bd3e8e
+     c47d7deec9b5fff620db65ad45b85dbef98fa2c16f7b0438fa8c8418a1f9773b
+     1194f197ce56534ecb94917d6f6fabdb9a20a1db62f206f06046f175b25efd34
+     e75fa58fed71a4b969aa1fc797e22c0dfbf12f48d2313daab2606dd3886cecdb
+     210f2b7cd82e0fbfab115fba6f92b531d663f315a0a094432073a87d97133f5a
+     621a1af4a3449c9c1485886b612086e8928326300ef73042b1abcf41da9aba77
+     52141b87246f62008d7a86e93bbf0e72f7fa0303487bb6f56e97be590eb0fc04
+     a5985f64d8adb8f698ecd14d110ce7c3f8987d93bcc5a46319c1059b8b34ada5
+     3994e76ba3b330754dd441591e95647bcc10ce1cb0991823cb997ca61ff7e90d
+     7748607c2f7adc53149aa0dc92e39654850453dfe4b767876ccdc7b9172c9971
+     1c67b3187eb025a5e1b37c4e1d468271ebd8968aa1b12cdd516346e59dae021c
+     1ac3f68b81ac3d6b33d547c69acfc7e034a4c243b9367a017f51c58d872d5690
+     edb8e5bb34b9fc956190334c1561261d4b365a421bb8657198f8653368d73371
+     8d54ecec57b6f6745e57a8cb2af5f2ff8f84eb450f72a2892ae6133f9bd037e0
+     8301344e2d1c459678de832f181604e9123f9cff28db6df18adacdf0e8d483d3
+     e7c0c1c5bfb210b877e48d00394f0c9359513ddb31e4beed7da20193033b7cba
+     d0a920365d4648ca339380970c07022c0c4277892bb851022f2ee4edeb87f30f
+     75a451ac106978e587f95d8b6d46962f0233a0f321f8b1303a667c8ab61fcd4f
+     423d7c9a060bfca1fc1db8dd812dc57d78784e9d97aa5b062f95a14028e80565
+     62eabb8ef1f4e1f35046c8760231bd813d90c3a2e08befbf4f48cce1f4db958c
+     e9fb64a53c38443d6cb1f7cbeaa473dbdf3d042922ae64ffb6fc0e685d770de0
+     dd88babb09884cf9d94683318a9d0e0e0152fff8577c463d3562e6cde2eb99af
+     b5eb2af42790e30a5ebfb51d96ffa303478f7849461b09378ddc0820757d7770
+     d65dfcd31c574466342e34c10af3375f2e15924311b5e3b880f718723b6c089b
+     7f4e38da8263d4d81db9d6319b6ae7b6151e4117807bb4bed85e6b3fa8335a2e
+     1c5aede76aea7786ae6ac73b0c1ea2f7388427ccda56069a03ba4719ab423ecc
+     db7879d6defb41736360793b691d6370a61797bbe17fe8e953ccf50d93bd76c9
+     a33eb54758e94319745a3654a607d0c73cbeb2e96d11ef5a0e861d2a3d7eb9d1
+     a84af5d4c118a6a84cfa00116a0a4485cff05359fd751da24098ccd3d5093c5e
+     3fb539abf80e1dd540afe49d1588d20eeace2edfb7387337d1be4db5d58e32c4
+     0458ba2f8fb7730fee19ddc303174e4f8a5a9871ac80e1b5d9cb4abcc12373de
+     5f0ab0152bf1fce46f48b6fda2c10c82cc2a00d6eafc22553905d98ab699b313
+     db7a26bffa4f89eb28940bad424ba0937ac2bdba5d8ee7af8c71d0dbb3c17442
+     0fa87519299edbecc02d6857a51680b40b29654c8208fef7fb9500e029458145
+     7e9792223738fcbbeea2b7a2c7164f3b64178d2d443da2f77d6e91c3b818b9b2
+     7ba1242e89c9ff72ea0570bc20870b9cb1b97d4eaa3456ab2e8f4eab293e4912
+     7c82d7410a73f6de4d5ae80ebed55555ceee4ca848644fbfe60e6acdb268632b
+     7a1943083f3c8a86a8df906e2e6bb605015f12a3649e0bbb8232ff9f79d4a82b
+     54b4f580e82911b033dcd0a735eccffb96c9155e1046c4ac65a8ea442d20342b
+     23aea2b627be9cd1ea0712f850feb8378b1581fa33f677ba27a42bbe9f4431b9
+     b071d782cccf93f4a2f38c0afbc92ee7abc520c09c4a686aa9af02b6048490a9
+     a2ff6dee5de288be2dbe90c1d0ac9f7592497aeb0c9740acfb03a1f133c0e3d1
+     34c918a37eab7b5d82fdf99940932ebfafc178ee8dddade2f6a1d121e66de882
+     fff66aa05e7469b543f518a4e6ebba1cd16a8f5518326f0342557a21414f5040
+     bc21e213af153b272fef0e156686e1fbc388642ae6c5da9dc7892a172e37c488
+     916d20cc1e3de3294f8d83d210d042398020bb47102f2c0c0d00453f464de52b
+     84397ddc28b7df3c624a7a95f15c5cecec605f22b1e4f5eff7a160d03848b9c2
+     3733634a5577d1401b96e706f42ce118bdd2798da3c512aa1e68dac22af4b656
+     a396d07385d5873498988f0341dbe40738b9f803ed028f43ab2d8dfdde8545a6
+     06a128d75483dc7a22f9781855dac1568cc1d880ba09dac59b9985e2c284a7ca
+     998d5564d517dc2f2e6e6a5ae43b651b79b6f7a314d409d8156a59193ef29035
+     9b7ac5918f1b06d0f06177ac42f02b4d5db5e2743da9a8e2b936766ce82992bf
+     c8977d8e1581173dbd83647434c83ee3b3af15ccad2a13ad110d5bc989902546
+     90b9b6a2daa4e384ae6cce9cbfa4171b39bbc60d6df22e51c66645dcb70dc565
+     b9235ca6d5da3cd21d3137d56f250e218ca8dda353aa0454331102e1d358793c
+     58062bf65ba427f2360ea476ed4ba682242869271032f2ab4e8f75fc87b22c40
+     e872c00f25f1e881d33d74aa9bb0cb77b86aefc324e1e6b87137fd554f910ef2
+     ed93c458b118b7169d8120b688ba0eecb1d28c1dbeabfe2e7dcd6ad3b68d8399
+     d6b90f1ba4885147b3a34028c9e0980dcc668a01d567ed7063d13e902392a791
+     54e39e074c4edf77e4fffd9eecc5603ad34d2655a755bbca1b7ec89620a8757f
+     63a36d5ea83c0605c08807b9d11b87fdca1599eebf74983a107d6713097729ec
+     fb4af6b431c4f7d9160298501a22f86306b9b6c1ba246e9a7978abd7edaaf4c4
+     6700252f5c48fbc3035f50970d69a5e0629b212969eb3466b3f3911117d8d210
+     5d673c1ba206ffbaa9b8aa29caa13e03ffd6437f9a9c0b52e7ffd91d23f10716
+     5dfebe5ee1e1899dbd8eadbec6ed2db484a868f8567fcd25ebb8ec96061777a8
+     b61a43ae851d2ddb6ed09baa678a60356d556105796c488d555de73adde0e690
+     02a961eb63e0601e7d5e30487cb698fb61d2d60438414942c6bef30999e468b4
+     e4e075b75202686c9d2911efe286dd091789f6ede3907dcc41b0a1c4baac0b6d
+     7887123703ba0e76e550e8144478fa26485e54ca9dd3b404711b8fa00091f45a
+     aa9557b5c218f6d3cef5429e9c640f0a65322188b02fc7b21c62d6c5ee2fb14d
+     e1fda39562002b633e18eac198f2070be4f7e7f714a5a403a7b26e219168c708
+     62cfc9b7a02af885c9c1c3a620f48baff7785588e5716ef4bf415b950d4fdefe
+     ecd6cc38c2e07543cd9bec33905740cece5bef15a72f0e7d6e61ceae14f3834f
+     86f8ac486c3aee4aba6012f068ee416b0047fa1c501f38aadd52c1a163643441
+     445aa1efc20c7f620f5770a0bb01d119d5132c6a8afbc4213d7985c3a086cc56
+     24b1d401b77d2c8d454ead6c59d9daae2cc806793df106de8bd6fe44bcba1ad0
+     eafee5dedf4371e8b2b42f5165fab157a9330d5f50d94655608468e0ea438fa9
+     93da503e3d1c65c695eb601f9192c029d89457c23f4a5d9e327ca763f003d15e
+     78698cd0bbc20762400b939d6645e7af7b51c53e2cf302ce6072b2dc9ad1fa7e
+     4db95a03111b3d91f132f0c3b4863812e28075999585ed33cd26e1dbd2f6bb80
+     795fa885509295bd0e40949d57f72262d69148535fc19da90c305a081242936a
+     7b8b5be0479e9afe66421c901f2cc827fd585cb9587440eea3d1934e23407f32
+     085c3d871ee5ca52ca2e251dd6da7a502a00455e8901fe430f5844a5679e1b3b
+     d6bee3ae3d68a00f3c70e68752ae0b6c86dfa57710340ba36afa1ad2a937f6f8
+     cb2285076c745f49ce1faea3e200b6097ec3a238ede2db8a2557d91c4feb4415
+     f5591923d0d1b1ab1c0ea2154d09dc9ee0ef6bc01c48c2ce6e5a9eea824ba928
+     8839663ea9a07f0406a93a773949a3f1ba3ae1e07b80b610c6b5739c49646742
+     be1093b4077415238222cc3f4eecb1235b64e82b8e112aebb05058e97dc0ce65
+     cb8cc70cb1263134708cfac64bd61112fb963e2c50187bd778ae5dea03939f56
+     619383713ecf587fe3185d9df000d2cdc781a9a8a97322d881ff474521e6bf3e
+     12248b3dbfce39ebfbf585271a5cf6b835a9362e7f69f412271397b8a9561eba
+     6dad24b0bda8d94a148ff488613b0f18ce2dae3aecf84f1a9ecbbce031ccca6c
+     3d66f71343e425583bf596c35e8b4c63695f7d9c40d9d6e6ad1455dfcb39be9b
+     3dcc8fc59047d4ee1665bde4e693c466645debc8726c3e9974e553ba6f3fe0ff
+     b787bed9aaf153c5559f16b7da6df24becaf9a1c71c1caee15d33fc91cfdc7f0
+     ca5943b506076f15a082bb20eb9c4dbbdead367892f73c070f7f02d22b7140e9
+     3d3013265ee8afafdd0eb9f3cbebb119fd68c4e7737a33574a80e9b50c9ad7f8
+     202514eaa747f505402c914eeeb1ce4f26f1fe2b7f3727430efb8ddad11d4766
+     26540a5cd50f2ef8c914f23e9c67ad27804ee575e24a25450568ff0d941a1cec
+     4f75e6eb6ed78955241c4ae1d9f73bea9f27f835e589e25dbbd6db886deaf80d
+     7bf0f92f7f965f4084373e263030eaf34f9287cd486267a88e5e2c9ba5fda3f7
+     658c2d91c62f761b725c960078317dddd1c193aca63ff41b71c479476c5c3345
+     b90df8a6f7518351df0034e2ba77d0a5deb24631107a2b02fbcf2f8c0e8c020e
+     ac62a1423712ea22b08c5b7ff68dfc8a4cd682d5a9d2834844d1a6c643f07800
+     96760e512e58406a1b72c5bf66cf8bb320615e1178fec2c6449fdaa4e25bb2dc
+     670a452fb4905ac4c0d429b8209f099a3dec77782fba1280edd728df30167962
+     ae92548b1b575c798c7c6d5ddafbb60c8acf6e71cfdf4119b078604a4bbda715
+     832dd162ce8094dd037ac200cc11d6c65bb2ab6379123ebcf50154b756527bd8
+     ecd89010bd06c0a3f5354db4febdd4a624821e953a17405a08ac47b967c3422c
+     b85912f7dd430d7f99f24180715932770eb93c4f0a875ddf8a1dd68b18164c52
+     21cefcfc1cbc39e2f76b8ed9b67879f8c04e171df6529075a1aceb23458de477
+     fe9871286665f601c6ab7dbe3d2844114807fbafe3df2012f3bf6d0d66cc5f99
+     b006a01bbe1542895b1f058af3c391331ec0e39a470a4bed8322ac04f3ca75f1
+     b995449fe3e658a3819d1ae1f84ba88fa318213cd0e0bd19ecbd0558a6d25d41
+     4a34d16167383c70916cba29863353de94f568b67aa2e0018a379b3e4b2af2ba
+     279b3956145e66379275bbc69274539c0643ab17dea940bee1f503a946bd1f6b
+     d0d2ce69b3c0c558255ae696e1ff86070dd16033d0802975992e0c7e00b22021
+     f548b25a23beabe21821c45ed5a4488f4364bb8d114200363b978a40ae4bf131
+     9f447315c3a90c4d81bcad19e7f8c3c37041ba886919be8e2aa02f6b24b6cc86
+     a732bc22301d96db7184c9c77c9cefcb645bf9692d776811123a30b61aa6376c
+     baa63992bcafbc52ac9016f7110be7f501008f88af5ae06385f7b6ac810da037
+     0517fa87e34279387f1c30966184d42b097e39c101e3cf3e299c834db5246fac
+     264794791d4b3ea9c12ca60482483ff79aadd0f336b5b8ae79b8b5ebc0bb7993
+     25beb8e347052947e1bd3297a6ceb7ebfa07cb44d434fffb43b039764e32390e
+     1df0be48959f07f057c07730e4fa11c4a79e1044840ce75ca3e0ece69c6f1642
+     99bff2f108818e36188f7e7ccfad738b634859c9db1e5ab3bf56af30c5d6da25
+     6fca03b9f35ec9c76791cb96c743c225ddd38d4d0fc785bacab6ebf3eda5b470
+     64e2af2af51585960cf28fbe031b71c097a70be45fd969cb21a4bdefe61beb1a
+     090e225a5f3d0d0107f1d80a4cb1eae0142396edc7a32406d7939fe348a1324a
+     b10751ba20639c7b968d3876145e3defc21e4e462d23dae663debf33f6f96536
+     fc3d16d7f0c10f5ee6ff130ef2afabb3da3317d10ebe8d7c0d9cfe1928f865c3
+     7883a014f086d574cfc160b8c8067244',
+   ])
+
+               Figure 6: Example SLH-DSA-SHA2-128s COSE Sign1
+
+B.2.2.  SLH-DSA-SHAKE-128s
+
+   =============== NOTE: '\' line wrapping per RFC 8792 ================
+
+   {
+     / kty AKP                / 1: 7,
+     / alg SLH-DSA-SHAKE-128s / 3: -55,
+     / kid                    / 2: h'\
+                          736c682d6473612d7368616b652d313238732d6b6964',
+     / public key             / -1:
+   h'f31676c8f4ea9a2da31a7af2b39755890ebde63a6501f5f160f78aeadcb724ba',
+     / private key            / -2:
+   h'2b3f658e01d7d6bc954b69c4ed9fcab5f21a8262b939ea750ab05841c80aef90
+     f31676c8f4ea9a2da31a7af2b39755890ebde63a6501f5f160f78aeadcb724ba',
+   }
+
+               Figure 7: Example SLH-DSA-SHAKE-128s COSE Key
+
+   18([
+     <<{
+       / alg SLH-DSA-SHAKE-128s / 1: -55,
+     }>>,
+     / unprotected / {},
+     / payload / h'66616b65',
+     / signature /
+   h'2c46ba4c591ba796e1cfaf92dbbd295104392e79319793c086670df8d15343b0
+     1bb3cb2a0eab3ff09724ab94df3c4df0c0dde511c909d458da87cfec0527dbdf
+     6e2d6937b7af8a7171364a562c113feb57f328aa1efa64ff63d6cd60491a5f70
+     5ffba63efe10b1615246f0381a1eff6bca0c3eb20fe406f218237758e61c6961
+     d6b42c5fa8eea3a89ccb876d27c5a9a16771092735ccf30780d697d0a7621802
+     e28701c9c241a329898b5e72ccd68f3db3d8343f7ec60b3561d1915729e34e0b
+     81c8e79b804894279be2feac1a0e92bec4353fc009fa6a1eb267130b8e7eebfb
+     517b9a503b681ac6a3618b47d871746eb6050e0dc86fa76aedf645604556591c
+     76dc07a273e88b61f01620400721db9f07a1399f2cb405b9e762ca59a08e7373
+     a2890d0cfd808f2c11ee1891b4deb358d7fb6fb50e57e0af050aa649732f7305
+     6fc6d3a743f4db48ab934678f9bc37d26b165927b07107280374a90b16fc0dc6
+     9782b9e2d4cc1eb35c43ece83b1c326d69a8ceab9ee0a19173091d172a6e7ece
+     86067f27c89077a1870ec3701f0a959da84378e88b39f34eba00e6fcdc12c77b
+     59a4d1281f19d19994884c71ca929d20333afb3a6e49b1ebef07d54da7ba67e0
+     b3bf458cdf769edf41084090f32d746a18ba61a194e70791ff288d27be7ca604
+     78a076cb7a26e34263af55332fe111eadec83c65a0661b63d505ce8a5de67a54
+     3d7ee072770722e94a6ef870bcf909d87aee73027658845c3505afe213fba589
+     89df8bdf73df760ea3b5fd7e7303873fe7599db9318909d42e9dad73da949363
+     e8a150e7c41ab9ef63e6ef79bd3f1997615b4797c921edf79127b6dee5005fe5
+     2d42ce5069551d3bc963c6416b737a7a645569897dc83b590daf1ae564a1f334
+     cac8b17cc1e4d3429ced7de2a3579a9adf91609bd4f5969e171c789d6712e4dd
+     31fd3a08aa2f6d092e15814d654a598c20756fe63872316469029bc1e174deed
+     06d3bfd8bc611124e2c0e9ed9f45c3610421d7a01d07694b1ad834f987ee7540
+     5d9f1f5e26a50a812fb424538fd65573703bfe019d84a05b8ede403b24f4b308
+     3f61443d955c713efe7fd1a2f9507f9181c54f243f3f82ffeed3c20ae9b17f31
+     c2a11fdbbc402a1fd737e0beabf7123fd6a8dccf7d9b62a3c9467babfcd5dd1b
+     ae77ae8656b334647d74433b35b3dd7130010e0d1ec0116386f2af6d4c571bd1
+     59b3dc0028d805bb96b5932e352eb7f372e86801f7c739ac9e78b51e20cf43cf
+     bb4154ec592679a148fbc338a925f3c9f629b7a852df2d318a4090e02e0dfc03
+     223fc2d95def6db5e07d0a1cefdb824fddbd1e0b9bb3e4ba527fc02d9a0d95a9
+     0f34741eb605b3601269ec1f5492af01185711410745ecbb63f7b421d480142c
+     2c328d1e2e83a558fa010fb9d45307c76a075e770fcb6fe0c63658edbbf1ccd5
+     3b37fe1188add1c8a6875d87bf2c64c5e1be68688627f82afe772afc267d2564
+     cc89b75eab94844d40031394f254721e50c434afb6ed4cbad90ab6cfcf451635
+     05fe2affbb9bde7e9058853d67ab1acd7010d50c46c5af37f113c1397268cf39
+     6c517fc7ce6b66c39c3b2d4993193c4cbd82e1bbf048d9c259aa5339c6534ff4
+     a06ca6c6ee9714ea8d84253d575f9fbc10fb77adbe06f4513dc1bbdadf749085
+     c05a262c3c8c0ed33bea9c575c1bb728103f5987075fc20c208d5d2de8a7eae1
+     806d3b7a49d54dd09b75567ddda9367b8ba5233ecc969ea539be8bdf8c80f9cf
+     155df8d5c013b5d169e0e2ab6cab2b94b78b4618bab7d66c09a01e8c38001a20
+     95ad0220b3d8582aaef74d2fce51802ed13c0c066fbe29fbff0f768ff19dda26
+     7e6c4037e67b42c3e2489fd4d64be66eec79acdd42c005aedf769ef11ad1b0eb
+     2dd693033615944d641bb92cd1760324e9bf990d609a9f3ae603b4ef29af4008
+     034b25ab31ffad9e4e7c4161c8af05baaa742d3dd65a41ceddd826087792c609
+     9e74eb359b061647a0fa35aba2aec6a09890aa0839c4050e365ec319b93fd034
+     680bfaaa66a2c849dd96e29a400e4f96df65639a89d7b6f5609e4d9f24d4a152
+     2b4dcbb1f7ab6e028ee2aa73e0a4b27ff7dd6192c35555ca1ab3a803d27e23fc
+     6b368705014af44bacbf4efe8a413cd97f585de46c763f26e949f14f2f011abc
+     7cc9ada1a6733a7b35060f152f4c07e2929ae5490a1b3d8992b7c3427bd54d19
+     88942e85a133bf5727dea3f256030e47c5754b3e50b0a8e8fd65d615dfc813c1
+     c77587c3b4d40e9273e0e0aebd297ba229a118732ee8d0626a4dcaa8d5aa037f
+     784f2120f134876791d41e37cf33cd4d58d1e94ce27f51c656407eb5969184e0
+     f59de38e8c717e98c17e47163cf2050eaed8caf9e7a8cde429d6bb03ec15c538
+     2e6ce2747137fb7d8c50b97077d02fe03be1882d671f8462704bea296e8bc78c
+     d5091cbfc1f8b2f7e15796fd3e762e16070870d815acb1c17efd992d6bb5bf62
+     83f303970b4cbe6ee5ba7e9fe8458e2c5c3da7aaa9c31fdf4098db643daeef06
+     d3675d0a389fe6c180210b456b2dfbfe09019982857624a2c4364ece309a57d3
+     d5c0522a89db6494d7d38430be63e98506f1a390046ece24384e0d9b8fc6851d
+     646862d6734e8461e45a4c419e2f23f76ee300608df4373a216c9708ddf7aefc
+     4c6e872000093b73043df5b26b43fc674fae0e59dafd3b35288d63acce1c068f
+     bcdfb98ac8894d2dd3ac784139e5adb1bd2f5df47fcffddbd94a67f787338f4c
+     b989badfde3794732e840c089d61b1ccc73166d7f6166ee890cf5c2649fb610f
+     8b4c212f22769fb152a5f41ef2d2c93e1e92e3c055b673c1207278f130ff3388
+     4ecde20845f33b947162d781d9f78fd1bba864c2849c0ee7b7ce631cbfbc701c
+     0bd674fe3c84455f0ac673f7114b66bec27451f22582eb149ccf86125d5be055
+     d358c7cda1fb2cd61eefd5c06c598ebebdcd20570f5d0034b3ca83202d2300b9
+     828b687b21d5dc7a7b86ab0dcbd14832058ea855ce4db3daea820274a1c34dfd
+     80d282cdb7b79224f0e7d2d5253806bc883121b712d9ec8705fa5d64433dafc1
+     f3eb64c1096384610ca8666033766ccd279e12fe12cd8ff0566e6124ca55626a
+     ce37a5693234cfa12bc6d30010f71f7ba8e955f46259d13b3880aa6dbc06e7ae
+     9e49cab91f45cb660ef7ea3e6190b257f05526785eab0217895338ee5d6056b8
+     d3f6511b6adff700289b25cb9b76af35e744baafb5776a4efa68e66fb959ec14
+     c7065ec354b6663cc464cbdf4c40a925b215e27e92adff197751312fc1acb37e
+     a03587f13319319827520e5013b6dce6d7846b73e13f4bdd5dd8a077ff45bd46
+     0401ad9083542ce212955c6c97d252d75118a32859e2f50b5bf6e3f6d0279139
+     5a3abe48f459e18691544a41a7726010e195c4ce2ff74634b3fc024d21347fd8
+     a246bcb5130e5da877f54fb55aa3055daf5bc7b81fa26c2692b4d00e17dbf084
+     acc18a07e7ea491d64bf52adb44337b2ed95dee6e8cc661640f2245d5f09295e
+     431d7ffd2890f788daa6d4ed1a611564dbea84c3bbeb4c8feee06c2d3a38e9cc
+     4d4cb4cfa191d5902ea400e8be977ba4431bb85f7f6d3c1208c730f886051acd
+     347dfa79029034a49aec76887f14e253d6b123ea6e1e7cd8b702c51dd78c9ed2
+     d086ce5d1ed8c1c732f9276b2281c7ca28e219c6646bd05bc1acc00f70994ea7
+     565e2f58bdb45e209ee10c8d5f0be834f5cecb721e6827790acccd0454838cde
+     ad51da9eca782cf94b22ccfeea555bd9a5113869f7a36071f22e4f45c170331f
+     ae7f1d57f67a7aa3723d5686f1d46ced7c7fdcdf96affb9a132bc33aeea976c2
+     afc2670885bc1a5b5ab92ebe55403ef625d3b555e2613a9fbc6c3f00011b8afa
+     f273cfa4e3056028eca503758158b71029dc6f5da61976426e85b259ba1c51ed
+     222ea07adb55fa4c8e3455f11304bca2b30dec8a553c0fd1cb5813715765af91
+     34a041273cde78cee952a24051dd4e298b1ba9518cecc80190af1194f577f569
+     82497c7219ef22c603693ef62ec02a7831674612a200a81bad2045b7d07899b0
+     7936063c18835438b95b1dc686cb6e27de1888d22e2b03482bf751416b80131e
+     d0231bb198d9dc3e8e38b66a6329d981fc1d1fb5eea330643b36bd76b36fb841
+     6de9e8c62ecec1a0fa7288bcb7a4ad95f97642584e914a3a37b8ae802638dcc5
+     1e06580a4bcd30d50875bd67c96095c6e597d0187f184fa18cf27ddd8f4be9c5
+     0d58b04af484aa08e7a479eb9480baa1e05ae74d8459b1db85491e843ae12466
+     9b4a0238901b7f58ebbf70f737cc8b7cd5e1ef9d4eebb9f4e6bcb5edb64f9d9a
+     bebc7063d15521ec2abd1a8b7e37a30b794fb55f8682cdc66f2bad021b3bf6fa
+     b07ec4d2b9623f10dfa48ebd0a4a0c5675489bc324118c55d78b3ea22a719e6d
+     314e393b65dcead222855d47713985a518feeeb91dca391d39d194612d810edb
+     0b018c3cf78860cbaeb91fd475af6018531a56caf20526897612a7bf866d7549
+     c595a4a6044d795a47f998793d4cd6344909c1085d7f6f07568b3c14f8ea05f9
+     5f31ac8d70dbe5d804cc901e582f4467f637533d1c509c9a5038a9bbec4ca798
+     962b00138a419be727cb8b44a42d33794913a4bd7899e5a1d1b73ebe0228fdfc
+     1480c1d66ef3f668d40f053a4cd8b4226c1596bd08dc403610e207fa9464895f
+     9532462798999331ba5d9d1c5e3b0f8c00a0c86c1ae4f068e1abb5097c87fe3f
+     eeb94cb87fcc4416114d7152ca3a1f8a40e680100daf11a040eec23cbeb030b8
+     b8eed91bc7da56ab241862fa96ef46c4b4487772290ba87937d5797e01b79cad
+     f7998d5b2d01b5be55e6032b9adf57fbf7e91027c894d8215f472c027fe67aec
+     28eb52d392ee9be8ac187bb6949573378316831f404ddc40c09a6aab934a2777
+     a3438b0bb5f83fb08ae6e67ee453f9de22a81fce86bbd6c7d0fc2b155da95e81
+     522e4ada0c628a22d733aa130dc1bbee23d50653dc8bb858a4e07732ff48f1c2
+     0ad38c7aaabf25651f4a4861224dad5aa40f5b9c21509e130a43ce1059f68a9e
+     1e0a9a426407654b5ab031b1780c89eeefbbecc76d5cae88f138dc746e332519
+     5ee8825c31788597781892982d7d94d725feb98ed3cf986a8a6844926e45553a
+     92d20439b628c19496dda59bea2da502699233279fb0d384b0ed95fd08601116
+     6f99a95287f819f5a5a9206456f9f9720776bf620901524d4bd9b0055cc3568a
+     8bcb3fa3f58138b4d248469c00441cded323a5ae8a05a06be809f332631edf5d
+     5df4ba67142d88920e6e7e63211a0250d887a0e5ef21fd9c147077137d027399
+     4feb3299d34cc67f28d61218aa1c6d42b085f5e9fc25139cc1f69f5956e63a4d
+     772e2b9a93aff1fad89fe9ac3a0a9abfa8623fa3b8f0688e19ec13c9cc5da9a5
+     7b119377a67a58088add9e3b597c051abad8609988fd4cac9f3f9047d1d4d2b9
+     54b77c8b67ccc393d1f4bfaeaaa292e8d0f28f8a1e6cfde571331a40ff188029
+     bc8062004bb15584ab1094fe8b98767e1dceedbab577c7c60976d56d5f63b707
+     c2df71f90abb0f2c2630f55935bbc3bc602ce5db746ff9c323238cac8d13fc4b
+     de2ee564688462c90688f707533600b39fe883405ed20670f40ce410c1cad030
+     6d0b777cde2c661bfd6a4ab2753e6c516f554c286f1e7c9437255a2086478676
+     137717df6780be3f4c3ea3d9674cf9c7b6b54516e57cd97568de5c5dd4338204
+     bde791ec39d5fbfc267b392e342a33b67de1cf2e5489c7f5a91d4651dadca8b2
+     e45617bf9d5385da58d31bd18c734b1c7750b286b87fda9e4d96da8ab9daa23f
+     3c60b701d9b7f5ad93109d1e5bc6b56a7f6f870e2ac124229acd2cd4a5b71bdf
+     cd5995955c1043a766ffa1578fe480c428d13207fbe9066481f236837eaa1c49
+     5022e6e34f45d6ebe6c89ce06450cee1605484b3a6f81d16ec8571acbd65ab93
+     b6c4a7321d0ee56d75cb974ce54941209dbc10875c7789e95273858b24a8fba8
+     2cbf4c0d2a0a94cf879cc14cd756281a4f3bd0ff90d298d03c6d26a29fac0dd9
+     b8aa1d955eedf9978d42ab98631d9e67a302662ddb71ecc14a317360d39103ec
+     0c45e619c250571ac76763906f704980a7ffb8afb04d697bf5df75371d84e431
+     f7ba8c188cd70abfeea1a2e790215ea7bf103e0786bb170e37551767b47e65c4
+     621cbbacde8b804e8343ce5d1958e7d2fe6c1add81ce2e4cff653e60ea22cada
+     b23dbe7713d29dfbc0a62293601da698c6798623503ecb4635279a050d908ae5
+     82a84f0082d47819b042fa33bdb4f8b74788e5e82c04dfbf9f8987b3cb6396bc
+     87033b71133862859ef7a65423dce3383fdc00dc0b32d0e43b5f41c8378a3f1c
+     c70f2351267d1395dc6ee9a135c06041b6378e1ef9db5bb1a4ec5d8ecad9adb4
+     6a86b732b56f5ee88ac4b0b8e3d75602d596d71f98daabd8462087e11c690faa
+     af15333f21c9ed022747f6f5e8b90b9aa0358954d1d5f831ef320e2588e2d30d
+     8b02a0044335600adaf8287e1f1befc6f17667f8cb59e94246cb7693d5b998ac
+     a6004f43b63474d99138941cf69957eb46930bdce6c13022163f0988626793c9
+     8a66897e3bedfd76710c89b4c17f66b12ae08456459666aaf259d941e8a6ce0b
+     dfed7679ab2d3158409edcea96499367d32f8d3a0e55d90ec4f84189d21a0d79
+     fbf3842bf279acb1636f35efb57974e1a68ac08a4b6925f4ad0f1793ab9ed350
+     da1bbdcb8e1881387e012cebe4a668756dd6b9f94caa270f47a9c46530fc0f3c
+     d2f3ec3d0a8a888383b9a8066014be22dfe67a91c3762b3b36c9fefa61180839
+     a5cf883f25d3ecae2fc1d8d1eb5897a8a54b6d83ffd91bc955001f236949b4ea
+     e28947405e3a3d2d01d893ca6774d3091ecba8bd85437e1189b04978f0dd0a74
+     42517d677f4a5a50a0952f4a60e74da66aef9c9bb9ac392b09e7f79a64d04220
+     bb7701610dae253e9d009eef786d3cdc26721ea943b9059ed327e36249c3cd6c
+     1e5b7fda74c970b169013e4a1ee06a976a5dda34316f98e0c76192370d4c2203
+     0b89c4050d04127921a4fa524671d783edaf085be3ac1599b6f502cca55c6cb7
+     e343ee011d865462bc24590532824a694b2d613922aed357be533929287d8315
+     3f5777b915ae65b3937ff52e673601917d3b886919914c3b4e8172de2fbf9492
+     4a2a81de16d665ff31a021deffe0b837b4745ee7d4a2dcbd0f762cdae37ec534
+     1ed5ac23956a9e0682e82a911f5cc9aaf966e8f038612e6bb8df3506c4ca7577
+     9a654843557c99fd39d7ad55a25e36e32aa0380847e75423191ad93dc5b6b30a
+     eba12487891b6552eba3c3ce2a9b6d5b2ed0549ce5417867b56dad55d6569b78
+     26837b248b8484e14c36d349e2e000f2a7532d5138e7dc307d21a78ea64f4640
+     f9787a65d102768d614c58cf8a42cc190b70fcdf9c438780e46131d08c869dd1
+     dbb0a9319e54e8c81fc1ea6021e1e010581b0dbd6a095fe519d2b95639708fd8
+     4d32c26f040f95e704d225725f9438a009ce17f45551da53140cd784bd46f21b
+     acac36f011002b3bc86bca28498551dfeb34331307889896caa72c70a6d26bec
+     2325c243625638c387dd66d632afe4eab39c7a0dda3ab2e0375923eb9dea6b4d
+     000b94d37436ab431a96b3ccdc60eafe78eac9c0aba21ff96f73f27cc0f8b8bc
+     c2bd792867bcc5ccdd2fb0cdb19530b578925c032c133a89434c7fa9c21debeb
+     7d921c3358a5338e85a3a44c3921c5afaf54aaf5cbc6aab1abbca654e7e6ddd4
+     a788015b969d71c3714e4afc6c81897a445c142083edd8ddbef59c54c88b549f
+     c67ee8489bae828ae224d5b6eb682b77fb6cb853c5f7b9a9f3adb42157b122af
+     24b8a4556733ba82ca46b8a4f3c369eecf13d18a07a371b02e84b2cd1d285c5a
+     70da9514c3353bc1624f5d843f5fda3ee4ec2addbdc843e98f588081875c71ba
+     b8fd9c1049415a42e91379f01e98da163ae338e12aaf69605fcee627b190ea30
+     f01d302b6f8d54008a316d26580cec3fea99d1ee1ecde394d7833a7763b0b192
+     f6d66a45e4751a1763d1d578d104891e612b86d92c6d2d27e32b15e4708b84b1
+     7011419a4407c1b7ea2a4fc05f329523402760d09efedf090841b9fc3eb4f707
+     3a20fe19b92ce0b5185cab365ac1a30793ed1006c4847f7f20deb3be4d3bd5ce
+     daa7c9274f3abca5ba0f0eea8194016ed7256a37ce9755d126c81e7a0c7a91ea
+     5bff52d5b9ec94ad8033df867a100ed714c40af4c220497aa2af6bda03e9461f
+     5100ad26c27c346af6dfec9a5db601bf4f9f4d2bd9daa826e49e137841b4c063
+     32738c6f4b5d855f5745b47ba6b975cedf31b1d39f3d9a6a29aba1c40d0bb6a9
+     359ae1f73bdc0e86d979ce02e6effbceba4c0f8b7e82cd7c49e72b7aa3a823cb
+     45eaded294a60d541d11ec9af2260a1291965e5394ca68c2c60b9382142364e4
+     658b869166e5e0643fa263ac87abdc1bf7d8d5dcab9a9717b87fb2fb961a7e33
+     a872f81052e26d19ce4185b8ba73aa4a7ee775a56d0109b1c00591a8f7b4262f
+     3b163c6a63104eeeebb685ec057c67c5c7a3094deda15fff208bb6620df5a875
+     10bd39e7c9f858b33c280cf0c847e6e16ef546a0b422eca84f45fe5509e6cc2a
+     77f3cf717c5e139b135c56f290b28fa2c5b04ef5d0b9c98972dea49a4e2515f8
+     1cbe9a3be1c72d7b9ac97ec26303d14f4dd4da576ef1d32f45f40dc555e50ecb
+     0e59d22728fa734c13afa2504d97aaf2796d0301206a15a00673f626b72910df
+     0a8a2679d11a2248f1a6838006e65c53643b4ba9ebd48302629515e9a3b7d6ff
+     6465e6894bb803a1e1217f897f3fb1ee44fbfb33b77f19b2132e751fc3133007
+     27c2ca0cb0669792f17e0d12bf297408e733fb313dd6317575662087545186f7
+     74bc311c05e5b7a36f815e73fdf7616948722398388dce8da7e97fc0464b5cc8
+     645744e7e12ad8087ff2c27050f9e9d0b3ff8cc78ebd6511f0739c7a01fa59fa
+     6ecf753562cd99fd960bd51a2d1edc692659fa05ddc78bc811b9bdd802377383
+     2729601bf855a2ce3008daedcfd0049fbd05986f69f19ad13c012b8ed441f796
+     53c823eccdfea2be74447c63443eed607802df5ab64386ea14364024c1f74561
+     6bf30b2d1825f29474cf9fe97ee6ff7dbf3ead1bdfb6c97d92a721f9516898ce
+     317c0d84affd11f4623273b4d649e0485d0f969138a8b8693e1751e7a16728bd
+     2d926b71aa7d4534cadd1f07404e0fefac90f4476481f6422019222be4258401
+     0236aa308306dd2d44268982fddc796ed0ff07addb62207d24302b05711ba561
+     618ce1c0ab1b3229bedcb65d7293099c103e173b2b9aed6230f477993f03cb4b
+     dd5bd2ad84b001af90cae73d91ce88117d620c43b153c42eea888b2d5187cca5
+     6ed518f13c7cdf8b3f293c7a7a2e2e6eba6475d64917d42f375494e4803bb2a6
+     caedaecd160b24a4cefe27170f42726782396c10ebdfe7c595ace4b72e9f5b8d
+     59dde857201d77cc6ab6400513ebff3e3b1765587031271d5383cf12f1618975
+     ae31788c40a27954f1e1953e6cb469115f4b7b33723cf605ea17da06e695a669
+     6e34bbf47e6dbf57bb13e9b141be705a7ca29b5a5c2d29fb3a19a8969c7f15a3
+     ba54d59f9e6d137ad4a95c6244ec7cb09f28f95edf15c391e855cf667161b130
+     f44bac23682ae308d2f45d067c81d7126c3e7bb0fa8dad7c99cc52432b79b9b1
+     36b1f77d650cf9cfe3a32cbcc36d1fd7a9d151e7bdb17b94a1e477ba2f3e4bd7
+     5e16fa7b001778b41daba2c6a3e18e7b73866872d3d5a784dcf679007bf90c37
+     d86954c2502eb74dbe4b89486bbf4e56dea782834fb0dff0cf07f8c14ae7705d
+     74fd4adb392eaf00445f1bec07f4d2daa8941b947c887ea980812dc8053c9ae3
+     058d68b020eb7724a06ca2c7d7475670039f3b13a79acdc501c8dcecd9da1a12
+     e64cfac759063fbdb62f26155e17d82ea33cadd3bca0ff51681013e1facd613c
+     248bdf0b9d536cf925ce51fa46ffe1c7ddad6b0e792daa080a7ed5b24b32a4a9
+     e4b4db0f2c81e24b98b96b8e6007fa8161a2c375edd823517888125e826e29c2
+     ddb4e95c75c924fe5ea1b5d7e4028e75235fc5d225d3ddf6c0aa22468acf63f1
+     3f3b24a8f5f55b5bbdf3f6baca1f8f7eb150207f580efb3044c902b14c614d71
+     2e5fc135d661a722a7c6ce44d21b207892fc9ea3b9ad0401368afe60275f9ff6
+     9bfa938ee1a6da849105a019d086aafe9261d401960a83689a1c0b9b0713152e
+     82a1e3eb6f26637a12f0368d098730f18b5e26192c5137d6f6dbec03a89b7d5f
+     c11a387ff2dec30e9985340e42263f4de20bb9b6de4f0500d805632b8d075aef
+     cb02b0f46c34d1b896f9dd4ddc1a327eeefb7b71228c8e5532d8ac76a5b32bae
+     61dc249744e0343ebbcd050d1891c6e88519ac6303e00294c5464239c0f5621f
+     d3858bca8249b66e606193ea66c096fb710d4d6e465579f800922faf6e08fba2
+     edcc7d8c221fc8fb7209a9ddcdca884203e51d6f6ded2810a573ddb42a3e1026
+     c8aadee0dd0294525986b709db23ea924e71a9b5c1d287e9347ef2e707ff0916
+     d9ea19e25c3f4de99d11b25f2c7c84a263203e4de2eaa7376617e44745c7510e
+     9b968dbb53c6859fe1605f2ece41670512c56a443d2ad43e2330faf53be9bb09
+     180fa307c21b83ee0cd84720c167f4c32285f0293d276d150f0e6054c5c77614
+     c325f21295b1d29a5efdb00925b481b1e951b672211b786b151ab191e63cff75
+     d71e76b79caf7a866ecddc3194c266abb17033b1ffbe3ac8bb47cf0bfe9dc1e6
+     a08ebe771bab3b43bda305d2d7f909bf7ac605f7667e093946d8129f844ff3cd
+     e3d3f9d838bbd8d7fac8a40e6c7f6ad67dd227dfc52a8e63357bb5736aaeabed
+     865817d81dccb16f5b21413f3f3444ddc1f19c570ebf0b159257da81d90299d2
+     e0ac98b25b3b1edf55603b73e048986d58a06f47b26b6f6e59c684b26ed071aa
+     0628ed9ffc8e41b401b873e67c28b759816e3874c6ad20667de3411809531ade
+     6802e739fdda92e9abfe8655c92fc14b984e18a415a5a957ae43e0f26dd1a3b5
+     3838e7d13336318994bc0d1b1ba7930c',
+   ])
+
+              Figure 8: Example SLH-DSA-SHAKE-128s COSE Sign1
+
+Acknowledgments
+
+   We would like to thank Emil Lundberg, John Preuß Mattsson, Filip
+   Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ
+   Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil
+   Madden, Lucas Prabel, David Waite, Roy Williams, and Anders Rundgren
+   for their valuable review feedback and contributions.
+
+Contributors
+
+   Rafael Misoczki
+   Meta
+   Email: rafam@meta.com
+
+
+   Michael Osborne
+   IBM
+   Email: osb@zurich.ibm.com
+
+
+   Christine Cloostermans
+   NXP
+   Email: christine.cloostermans@nxp.com
+
+
+Authors' Addresses
+
+   Michael Prorock
+   mesur.io
+   Email: mprorock@mesur.io
+
+
+   Orie Steele
+   Tradeverifyd
+   Email: orie@or13.io
+
+
+   Hannes Tschofenig
+   University of the Bundeswehr Munich
+   85577 Neubiberg
+   Germany
+   Email: hannes.tschofenig@gmx.net
