@@ -1383,10 +1383,10 @@ appear in all capitals, as shown here.<a href="#section-2-1" class="pilcrow">¶<
 <p id="section-3-6"><span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span> defines twelve parameter sets in total, across three NIST
 security categories (1, 3, 5), two hash function families (SHA2 and SHAKE),
 and two size/speed tradeoffs (small <code>s</code> and fast <code>f</code>). This document
-registers only the two NIST category 1, "small" parameter sets - one for
-each hash function family. Limiting the initial registration to a small,
-symmetric set is intended to maximize interoperability among early
-implementations and to keep the JOSE and COSE registries focused.<a href="#section-3-6" class="pilcrow">¶</a></p>
+registers only the two NIST Category 1, "small" parameter sets - one for
+each hash function family. Limiting the initial registration to a small
+set is intended to maximize interoperability among early implementations
+and to keep the JOSE and COSE registries focused.<a href="#section-3-6" class="pilcrow">¶</a></p>
 <p id="section-3-7">SLH-DSA is expected to be most relevant for deployments that specifically
 need a stateless hash-based digital signature scheme, or that want algorithmic
 diversity as a fallback to other post-quantum signature schemes. Firmware
@@ -1402,7 +1402,9 @@ same name from Table 2 of <span>[<a href="#FIPS-205" class="cite xref">FIPS-205<
 document <span class="bcp14">MUST NOT</span> be used with <code>hash_slh_sign</code> or <code>hash_slh_verify</code>.<a href="#section-3-8" class="pilcrow">¶</a></p>
 <p id="section-3-9">Future documents may register additional SLH-DSA parameter sets, including
 higher security categories or the "fast" variants, as deployment
-experience identifies the need.<a href="#section-3-9" class="pilcrow">¶</a></p>
+experience identifies the need. Future documents may also register
+algorithms that use SLH-DSA parameter sets with <code>hash_slh_sign</code> and
+<code>hash_slh_verify</code> (see <a href="#pre-hash-and-hashing-considerations" class="auto internal xref">Section 7.1</a>).<a href="#section-3-9" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="slh-dsa-keys">
@@ -1800,18 +1802,13 @@ recomputed value is compared with the value in the private key.<a href="#section
         <h3 id="name-side-channel-attacks">
 <a href="#section-7.4" class="section-number selfRef">7.4. </a><a href="#name-side-channel-attacks" class="section-name selfRef">Side-Channel Attacks</a>
         </h3>
-<p id="section-7.4-1">Implementations of the signing algorithm <span class="bcp14">SHOULD</span> protect the secret key from side-channel attacks. Any implementation of SLH-DSA signing algorithms <span class="bcp14">SHOULD</span> employ at least the following best practices:<a href="#section-7.4-1" class="pilcrow">¶</a></p>
-<ul class="normal">
-<li class="normal" id="section-7.4-2.1">
-            <p id="section-7.4-2.1.1">Constant-time operation<a href="#section-7.4-2.1.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-7.4-2.2">
-            <p id="section-7.4-2.2.1">Consistent instruction sequence and memory access<a href="#section-7.4-2.2.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-7.4-2.3">
-            <p id="section-7.4-2.3.1">Uniform sampling without information leakage<a href="#section-7.4-2.3.1" class="pilcrow">¶</a></p>
-</li>
-        </ul>
+<p id="section-7.4-1">Implementations of the signing algorithm <span class="bcp14">SHOULD</span> protect the private key
+from side-channel attacks. Not all parts of the signing operation need to
+be constant time. Only the operations that process the private key, or
+secret values derived from it, need this protection <span>[<a href="#SLotH" class="cite xref">SLotH</a>]</span>. In
+addition, passive power and emissions side-channel attacks can leak the
+SLH-DSA private key. Countermeasures against these attacks are described
+in <span>[<a href="#SLotH" class="cite xref">SLotH</a>]</span>.<a href="#section-7.4-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="deterministic-and-randomized-signing">
@@ -2088,6 +2085,10 @@ originate from a trusted and cryptographically secure source of randomness.<a hr
 <dt id="RFC9995">[RFC9995]</dt>
         <dd>
 <span class="refAuthor">Steele, O.</span>, <span class="refAuthor">Lasker, S.</span>, and <span class="refAuthor">H. Birkholz</span>, <span class="refTitle">"CBOR Object Signing and Encryption (COSE) Hash Envelope"</span>, <span class="seriesInfo">RFC 9995</span>, <span class="seriesInfo">DOI 10.17487/RFC9995</span>, <time datetime="2026-07" class="refDate">July 2026</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9995">https://www.rfc-editor.org/rfc/rfc9995</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="SLotH">[SLotH]</dt>
+        <dd>
+<span class="refAuthor">Saarinen, M.-J.</span>, <span class="refTitle">"Accelerating SLH-DSA by Two Orders of Magnitude with a Single Hash Unit"</span>, <span class="seriesInfo">Cryptology ePrint Archive Paper 2024/367</span>, <span class="seriesInfo">DOI 10.1007/978-3-031-68376-3_9</span>, <time datetime="2024" class="refDate">2024</time>, <span>&lt;<a href="https://eprint.iacr.org/2024/367">https://eprint.iacr.org/2024/367</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="Strenzke2026a">[Strenzke2026a]</dt>
         <dd>
