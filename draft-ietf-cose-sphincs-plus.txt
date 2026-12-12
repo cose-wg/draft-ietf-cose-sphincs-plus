@@ -5,10 +5,10 @@
 CBOR Object Signing and Encryption                            M. Prorock
 Internet-Draft                                                  mesur.io
 Intended status: Standards Track                               O. Steele
-Expires: 14 June 2027                                       Tradeverifyd
+Expires: 15 June 2027                                       Tradeverifyd
                                                            H. Tschofenig
                                                                 UniBw M.
-                                                        11 December 2026
+                                                        12 December 2026
 
 
                        SLH-DSA for JOSE and COSE
@@ -59,7 +59,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 14 June 2027.
+   This Internet-Draft will expire on 15 June 2027.
 
 Copyright Notice
 
@@ -90,10 +90,11 @@ Table of Contents
      6.5.  Applicability
    7.  Security Considerations
      7.1.  Pre-Hash and Hashing Considerations
-     7.2.  Validating Public Keys
-     7.3.  Side-Channel Attacks
-     7.4.  Deterministic and Randomized Signing
-     7.5.  Randomness Considerations
+     7.2.  SHA-2-Based Parameter Sets
+     7.3.  Validating Public Keys
+     7.4.  Side-Channel Attacks
+     7.5.  Deterministic and Randomized Signing
+     7.6.  Randomness Considerations
    8.  IANA Considerations
      8.1.  New COSE Algorithms
        8.1.1.  SLH-DSA-SHA2-128s
@@ -563,7 +564,32 @@ Table of Contents
    level pre-hash semantics in JOSE or COSE, separate registrations for
    HashSLH-DSA could be defined in a future specification.
 
-7.2.  Validating Public Keys
+7.2.  SHA-2-Based Parameter Sets
+
+   The algorithms registered in this document are not affected by the
+   known attacks that exploit the 256-bit chaining state of SHA-256.
+
+   SHA-256 is a Merkle-Damgaard construction with a 256-bit chaining
+   state.  A collision on this state can be found with about 2^128 hash
+   computations, regardless of the security level targeted by the scheme
+   that uses SHA-256.  Attacks that exploit such collisions can
+   therefore reduce the security of hash-based signature schemes that
+   use SHA-256 to target more than 128 bits of security.  Such a
+   weakness was found in SPHINCS+ at security category 5 [Perlner2022],
+   and FIPS 205 therefore uses SHA-512 for the affected functions in its
+   SHA-2-based parameter sets for security categories 3 and 5 (see
+   Appendix A of [FIPS-205]).  Similar attacks have since been described
+   for the SHA-256-based parameter sets of the stateful hash-based
+   signature schemes HSS/LMS and XMSS [Strenzke2026b] [Guo2026].
+
+   SLH-DSA-SHA2-128s, the only SHA-2-based algorithm registered in this
+   document, targets security category 1.  Its security parameter n is
+   128 bits, half the width of the chaining state, so a collision on the
+   chaining state costs as much as the targeted security level and the
+   attacks provide no advantage.  SLH-DSA-SHAKE-128s does not use a
+   Merkle-Damgaard construction.
+
+7.3.  Validating Public Keys
 
    Before using an SLH-DSA AKP key, implementations MUST validate all
    algorithm-related key parameters.  For the algorithms registered in
@@ -580,7 +606,7 @@ Table of Contents
    PK.seed, and the recomputed value is compared with the value in the
    private key.
 
-7.3.  Side-Channel Attacks
+7.4.  Side-Channel Attacks
 
    Implementations of the signing algorithm SHOULD protect the secret
    key from side-channel attacks.  Any implementation of SLH-DSA signing
@@ -592,7 +618,7 @@ Table of Contents
 
    *  Uniform sampling without information leakage
 
-7.4.  Deterministic and Randomized Signing
+7.5.  Deterministic and Randomized Signing
 
    [FIPS-205] permits both deterministic and randomized (hedged)
    signing.  The choice of mode is implementation-defined; signatures
@@ -609,7 +635,7 @@ Table of Contents
    signature randomness from a trusted and cryptographically secure
    source as described in Section 9.2 of [FIPS-205].
 
-7.5.  Randomness Considerations
+7.6.  Randomness Considerations
 
    All random values used by SLH-DSA key generation or randomized
    signing MUST originate from a trusted and cryptographically secure
@@ -744,6 +770,11 @@ Table of Contents
 
 9.2.  Informative References
 
+   [Guo2026]  Guo, C., Cheng, H., Preneel, B., and M. Wang, "Provable
+              Security of SHA-256-Based LMS Revisited in the Ideal-
+              Cipher Model", Cryptology ePrint Archive Paper 2026/2624,
+              October 2026, <https://eprint.iacr.org/2026/2624>.
+
    [IANA.cose]
               IANA, "CBOR Object Signing and Encryption (COSE)",
               <https://www.iana.org/assignments/cose>.
@@ -751,6 +782,13 @@ Table of Contents
    [IANA.jose]
               IANA, "JSON Object Signing and Encryption (JOSE)",
               <https://www.iana.org/assignments/jose>.
+
+   [Perlner2022]
+              Perlner, R., Kelsey, J., and D. Cooper, "Breaking Category
+              Five SPHINCS+ with SHA-256", Post-Quantum Cryptography
+              (PQCrypto 2022), LNCS 13512, pp. 501-522,
+              DOI 10.1007/978-3-031-17234-2_23, 2022,
+              <https://eprint.iacr.org/2022/1061>.
 
    [RFC7519]  Jones, M., Bradley, J., and N. Sakimura, "JSON Web Token
               (JWT)", RFC 7519, DOI 10.17487/RFC7519, May 2015,
@@ -795,6 +833,12 @@ Table of Contents
               Size", Cryptology ePrint Archive Paper 2026/617,
               DOI 10.1007/978-3-032-28946-9_6, 2026,
               <https://eprint.iacr.org/2026/617>.
+
+   [Strenzke2026b]
+              Strenzke, F., "A Kelsey-Kohno Attack Variant against SHA-2
+              Message Digests in HSS/LMS and XMSS", Cryptology ePrint
+              Archive Paper 2026/2635, October 2026,
+              <https://eprint.iacr.org/2026/2635>.
 
 Appendix A.  Relationship to SLH-DSA in CMS
 
