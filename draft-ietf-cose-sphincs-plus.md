@@ -656,7 +656,7 @@ The following registration templates are provided as described in {{-JWA}}.
 * Algorithm Description: SLH-DSA-SHA2-128s as described in FIPS 205.
 * Algorithm Usage Location(s): alg
 * JOSE Implementation Requirements: Optional
-* Change Controller: IETF
+* Change Controller: IESG
 * Specification Document(s): RFC XXXX
 * Algorithm Analysis Documents(s): {{FIPS-205}}
 
@@ -666,7 +666,7 @@ The following registration templates are provided as described in {{-JWA}}.
 * Algorithm Description: SLH-DSA-SHAKE-128s as described in FIPS 205.
 * Algorithm Usage Location(s): alg
 * JOSE Implementation Requirements: Optional
-* Change Controller: IETF
+* Change Controller: IESG
 * Specification Document(s): RFC XXXX
 * Algorithm Analysis Documents(s): {{FIPS-205}}
 
@@ -770,4 +770,4 @@ repository.
 # Acknowledgments
 {:numbered="false"}
 
-We would like to thank Emil Lundberg, John Preuß Mattsson, Filip Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren, and Michael P for their valuable review feedback and contributions.
+We would like to thank Emil Lundberg, John Preuß Mattsson, Filip Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren, Michael P, Mohamed Boucadair, and Éric Vyncke for their valuable review feedback and contributions.
