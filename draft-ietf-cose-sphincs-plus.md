@@ -112,31 +112,51 @@ informative:
     seriesinfo:
       DOI: 10.1007/978-3-031-17234-2_23
     target: https://eprint.iacr.org/2022/1061
+  RFC7519:
+  RFC7959:
+  RFC8778:
+  RFC9110:
+  Strenzke2026a:
+    title: "Scaling of Memory and Bandwidth Requirements of Post-Quantum Signatures with Message Size"
+    author:
+      - name: Falko Strenzke
+        ins: F. Strenzke
+    date: 2026
+    seriesinfo:
+      "Cryptology ePrint Archive": "Paper 2026/617"
+      DOI: 10.1007/978-3-032-28946-9_6
+    target: https://eprint.iacr.org/2026/617
 
 ---
 
 --- abstract
 
-Digital signatures are used within JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE) to protect the integrity and authenticity of messages, such as JSON Web Signatures and signed COSE structures. This document specifies JOSE and COSE serializations for the Stateless Hash-Based Digital Signature Standard (SLH-DSA), a Post-Quantum Cryptography (PQC) digital signature scheme defined in US NIST FIPS 205. The conventions for the associated algorithm identifiers, signatures, public keys, and private keys are also specified.
+Digital signatures are used within JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE) to protect the integrity and authenticity of messages, such as JSON Web Signatures and signed COSE structures. This document specifies JOSE and COSE serializations for the Stateless Hash-Based Digital Signature Algorithm (SLH-DSA), a Post-Quantum Cryptography (PQC) digital signature scheme defined in US NIST FIPS 205 (Stateless Hash-Based Digital Signature Standard). The conventions for the associated algorithm identifiers, signatures, public keys, and private keys are also specified in this document.
 
 
 --- middle
 
 # Introduction
 
-This document specifies JSON Object Signing and Encryption (JOSE) {{-JWS}} and CBOR Object Signing and Encryption (COSE) {{-COSE}} serializations for the Stateless Hash-Based Digital Signature Standard (SLH-DSA), a Post-Quantum Cryptography (PQC) based digital signature scheme standardized in {{FIPS-205}}.
+This document specifies JSON Object Signing and Encryption (JOSE) {{-JWS}} and CBOR Object Signing and Encryption (COSE) {{-COSE}} serializations for the Stateless Hash-Based Digital Signature Algorithm (SLH-DSA), a Post-Quantum Cryptography (PQC) based digital signature scheme standardized in {{FIPS-205}}. Readers may refer to {{Section 2 of RFC9814}} for an overview of the SLH-DSA hash-based signature algorithm.
 
-This document builds on the Algorithm Key Pair (AKP) type, as defined in {{-ML-DSA}}. The AKP type enables flexible representation of keys used across different post-quantum cryptographic algorithms, including SLH-DSA.
+This document builds on the Algorithm Key Pair (AKP) type, as defined in {{-ML-DSA}}. The AKP type enables flexible representation of keys used across different post-quantum cryptographic algorithms, including SLH-DSA. Some illustrative examples are provided in {{sec-examples}}.
+
+{{sec-pos-cms}} clarifies the relationship to SLH-DSA in Cryptographic Message Syntax (CMS).
 
 # Terminology
 
 {::boilerplate bcp14-tagged}
 
+The document makes use of the following notation:
+
+`X || Y`: The concatenation of two arrays X and Y.
+
 # The SLH-DSA Algorithm Family
 
 This document registers two SLH-DSA parameter sets at NIST security category 1.
 
-This document introduces the registration of the following algorithms in {{-IANA.jose}}:
+This document registers the following algorithms in {{-IANA.jose}}:
 
 | Name       | alg | Description |
 |-------------|------|-------------|
@@ -144,18 +164,18 @@ This document introduces the registration of the following algorithms in {{-IANA
 | SLH-DSA-SHAKE-128s | SLH-DSA-SHAKE-128s    | JSON Web Signature Algorithm for SLH-DSA-SHAKE-128s |
 {: #jose-algorithms align="left" title="JOSE Algorithms for SLH-DSA"}
 
-This document introduces the registration of the following algorithms in {{-IANA.cose}}:
+This document registers the following algorithms in {{-IANA.cose}}:
 
 | Name       | alg | Description |
 |-------------|------|-------------|
-| SLH-DSA-SHA2-128s  | TBD1 (-51) | CBOR Object Signing Algorithm for SLH-DSA-SHA2-128s |
-| SLH-DSA-SHAKE-128s | TBD2 (-52) | CBOR Object Signing Algorithm for SLH-DSA-SHAKE-128s |
+| SLH-DSA-SHA2-128s  | TBD1 (-61) | CBOR Object Signing Algorithm for SLH-DSA-SHA2-128s |
+| SLH-DSA-SHAKE-128s | TBD2 (-62) | CBOR Object Signing Algorithm for SLH-DSA-SHAKE-128s |
 {: #cose-algorithms align="left" title="COSE Algorithms for SLH-DSA"}
 
 {{FIPS-205}} defines twelve parameter sets in total, across three NIST
 security categories (1, 3, 5), two hash function families (SHA2 and SHAKE),
 and two size/speed tradeoffs (small `s` and fast `f`). This document
-registers only the two NIST Category 1, "small" parameter sets - one for
+registers only the two NIST category 1, "small" parameter sets - one for
 each hash function family. Limiting the initial registration to a small,
 symmetric set is intended to maximize interoperability among early
 implementations and to keep the JOSE and COSE registries focused.
@@ -166,6 +186,8 @@ diversity as a fallback to other post-quantum signature schemes. Firmware
 signing in embedded systems is often cited as a primary use case for this
 algorithm. Registration of these algorithms does not imply that every
 general-purpose JOSE or COSE implementation is expected to support them.
+The properties that determine whether SLH-DSA is suitable for a given
+deployment are discussed in {{operational-considerations}}.
 
 The algorithms registered in this document identify pure SLH-DSA, as
 specified by `slh_sign` in Section 10.2.1 of {{FIPS-205}} and `slh_verify`
@@ -181,11 +203,11 @@ experience identifies the need.
 
 Private and public keys are produced to enable the sign and verify operations for each of the SLH-DSA algorithms.
 
-The SLH-DSA Algorithm Family uses the Algorithm Key Pair (AKP) key type, as defined in {{-ML-DSA}}. Reusing AKP gives SLH-DSA keys the same JOSE and COSE parameter names, serialization rules, and thumbprint processing used by other algorithms that use AKP.
+The SLH-DSA algorithm family uses the AKP key type, as defined in {{-ML-DSA}}. Reusing AKP gives SLH-DSA keys the same JOSE and COSE parameter names, serialization rules, and thumbprint processing used by other algorithms that use AKP.
 
 The specific algorithms for SLH-DSA, namely SLH-DSA-SHA2-128s and SLH-DSA-SHAKE-128s, are defined in this document and are used in the `alg` value of an AKP key representation to specify the corresponding algorithm.
 
-{{FIPS-205}} represents an SLH-DSA public key as `PK = (PK.seed, PK.root)`,
+Section 9.1 of {{FIPS-205}} represents an SLH-DSA public key as `PK = (PK.seed, PK.root)`,
 where each component is `n` bytes. An SLH-DSA private key is represented as
 `SK = (SK.seed, SK.prf, PK.seed, PK.root)`, where each component is `n`
 bytes. The value of `n` for each parameter set is defined in Table 2 of
@@ -234,9 +256,195 @@ For the algorithms registered in this document, the signature byte string is
 7856 bytes, as specified in Table 2 of {{FIPS-205}}. The corresponding
 base64url-encoded JWS signature value is 10475 characters.
 
+# Operational Considerations
+
+The algorithms registered in this document have size and performance
+characteristics that differ considerably from those of the traditional
+signature algorithms used with JOSE and COSE, and from those of other
+post-quantum signature algorithms such as ML-DSA {{-ML-DSA}}. Public and
+private keys are small and signature verification is comparatively
+inexpensive, but signatures are large and signature generation is slow.
+This section describes the operational consequences of these properties to
+help readers determine whether SLH-DSA is suitable for a given deployment.
+
+## Signature Size
+
+As described in {{signing-and-verification}}, a signature produced with
+the algorithms registered in this document is 7856 bytes long, which
+corresponds to 10475 characters when base64url encoded in a JWS. For
+comparison, an ML-DSA-44 signature {{-ML-DSA}} is 2420 bytes long, and an
+ECDSA signature using P-256 or an Ed25519 signature is 64 bytes long. The
+size of the signature is independent of the size of the signed content.
+For small payloads, the signature accounts for almost the entire size of
+the JWS or COSE message, whereas for large payloads, such as firmware
+images, the relative overhead is small.
+
+The size of the signature has the following operational consequences:
+
+* A JWS or COSE message carrying an SLH-DSA signature exceeds the maximum
+  transmission unit (MTU) typically available on Internet paths and
+  therefore does not fit into a single packet. Datagram-based protocols
+  need to rely on fragmentation or on an application-layer mechanism, such
+  as block-wise transfers in CoAP {{RFC7959}}. On low-bandwidth, lossy, or
+  energy-constrained networks, transferring a signature of this size can
+  take considerable time and energy, particularly when every message
+  carries a signature.
+
+* A JWS, for example a JSON Web Token (JWT) {{RFC7519}}, is frequently
+  conveyed in an HTTP header field, in a cookie, or in a URI. HTTP
+  implementations and intermediaries limit the size of these protocol
+  elements (see {{Section 5.4 of RFC9110}}), and the default limits of
+  widely used implementations are often smaller than a JWS that uses the
+  algorithms registered in this document. For example, such a JWS on its
+  own exceeds the 8000 octets that {{Section 4.1 of RFC9110}} recommends as
+  the minimum URI length to be supported. Deployments might need to raise
+  these limits on every component along the path or convey the JWS in the
+  content of the HTTP message instead.
+
+* Systems that store signed objects, such as token stores, audit logs, and
+  transparency services, need to account for the increased storage
+  requirements. Size limits that were dimensioned for traditional
+  signature algorithms, for example maximum message or token sizes
+  enforced by libraries, database column sizes, and receive buffers of
+  constrained devices, might need to be increased.
+
+* The overhead applies to every signature. Objects that carry several
+  signatures, for example because of multiple signers, countersignatures,
+  or nested signed objects, grow by 7856 bytes for each SLH-DSA signature.
+
+## Signing and Verification Performance
+
+The "small" parameter sets registered in this document are optimized for
+signature size at the expense of the speed of key generation and signature
+generation. Signature generation requires a very large number of hash
+function invocations and is typically slower by orders of magnitude than
+signature generation with ML-DSA or with elliptic curve signature
+algorithms. Signature verification is much less expensive than signature
+generation, and the "small" parameter sets verify faster than the
+corresponding "fast" parameter sets (see {{Section 1 of RFC9909}}).
+
+The actual performance depends on the platform, on the implementation, and
+on the availability of hardware acceleration for the underlying hash
+function, which is SHA-256 for SLH-DSA-SHA2-128s and SHAKE256 for
+SLH-DSA-SHAKE-128s. Since the two algorithms have identical key and
+signature sizes, the choice between them can be based on which hash
+function is supported, and ideally accelerated, by the platforms that
+generate and verify signatures.
+
+The cost of signature generation has the following operational
+consequences:
+
+* Applications that generate signatures at a high rate or under tight
+  latency requirements, for example by issuing a signed token for each
+  request, need to provision signing capacity accordingly. In many such
+  cases SLH-DSA will not be a good fit.
+
+* On constrained devices, such as microcontrollers, secure elements, and
+  smart cards, generating a single signature can take from several seconds
+  to minutes. Protocols in which such a device generates signatures
+  interactively might need longer timeouts or might not be practical at
+  all.
+
+* Services that generate signatures on demand need to take into account
+  that a peer able to trigger signature generation can consume
+  considerable computational resources. Authenticating or rate limiting
+  such requests can reduce this risk.
+
+Because signature verification is comparatively inexpensive and the public
+key is only 32 bytes long, verifying SLH-DSA signatures is feasible on
+constrained devices, provided that the signature can be received and
+processed as discussed in {{signature-size}}.
+
+## Signing and Verifying Large Payloads
+
+Pure SLH-DSA processes the message to be signed twice during signature
+generation: once to derive the randomizer `R` and once to compute the
+message digest, which takes `R` as an input ahead of the message (see
+Section 9.2 of {{FIPS-205}}). A signer therefore needs access to the
+entire JWS Signing Input ({{Section 2 of RFC7515}}) or COSE
+`Sig_structure` ({{Section 4.4 of RFC9052}}) for both passes and cannot
+generate a signature in a single pass over streamed content. When the
+private key is held in a Hardware Security Module (HSM) or another
+external signing module, the complete input has to be transferred to the
+module, because pure SLH-DSA offers no means of computing a short
+representative of the message outside of it {{Strenzke2026a}}. The amount
+of data that such a module can receive and process might be limited.
+
+During signature verification, the public key and `R`, which is taken from
+the signature, are likewise processed ahead of the message (see Section
+9.3 of {{FIPS-205}}).
+The JWS Compact Serialization and the COSE_Sign1 and COSE_Sign structures
+place the signature after the payload. A verifier that receives such an
+object as a stream cannot start the verification before the signature has
+arrived and consequently has to buffer the protected header and the
+payload. Where the signature can be made available to the verifier ahead
+of the content, for example when the payload is detached, the verifier can
+process the content in a single pass.
+
+Applications that sign large payloads, or that have signers or verifiers
+with limited memory or interface capacity, can sign a digest of the
+content instead of the content itself, for example by using COSE Hash
+Envelope {{RFC9995}} or an application-specific payload that carries the
+digest, as discussed in {{pre-hash-and-hashing-considerations}}. The
+digest can then be computed in a single pass over the content, and only a
+small structure needs to be processed by the signature algorithm. This is
+comparable to the use of signed attributes, which {{Section 6 of RFC9814}}
+recommends for the same purpose in CMS. Signing a digest makes the
+security of the signature depend on the collision resistance of the hash
+function used to compute the digest, a property on which pure SLH-DSA
+otherwise does not rely {{Strenzke2026a}}.
+
+## Key Management
+
+Unlike stateful hash-based signature schemes, such as HSS/LMS {{RFC8778}},
+SLH-DSA does not require the signer to maintain state between signature
+generations. A private key can therefore be backed up, restored, and
+replicated across several signing devices without the risk of reusing
+state, which simplifies the operation of redundant or distributed signing
+services. This property comes at the cost of the signature size and
+signing performance described above.
+
+The SLH-DSA parameter sets are designed to provide their claimed security
+strength when a key pair is used to generate at most 2<sup>64</sup>
+signatures. This number is very large: Section 11 of {{FIPS-205}} notes
+that a key pair used to sign 10 billion messages per second would take
+over 58 years to reach it. As described in {{Section 8 of RFC9909}}, an
+operator that might nevertheless conceivably approach this limit can track
+the number of signatures generated and retire the private key before the
+limit is reached, or can limit the lifetime of the key such that the limit
+cannot be exceeded at the achievable signing rate.
+
+## Applicability
+
+Considering the properties described in this section, the algorithms
+registered in this document are best suited to deployments in which:
+
+* signatures are generated infrequently and without tight latency
+  requirements, for example offline or by a dedicated signing service;
+
+* signatures are verified many times, possibly on constrained devices;
+
+* the signature is small compared to the signed content, or the transport
+  and storage in use can accommodate it; and
+
+* reliance on the security of hash functions alone, or diversity with
+  respect to other post-quantum signature algorithms, is worth the cost in
+  signature size and signing performance.
+
+Examples of such deployments are the signing of firmware and software
+updates and of other long-lived artifacts.
+
+The algorithms are a poor match for deployments that generate signatures
+at high rates or under latency constraints, that convey signed objects in
+size-limited protocol elements such as HTTP header fields or URIs, that
+attach a signature to every message sent over a constrained network, or in
+which constrained devices generate signatures. Other signature algorithms
+registered for JOSE and COSE, such as ML-DSA {{-ML-DSA}}, are likely to be
+more appropriate in those cases.
+
 # Security Considerations
 
-The security considerations of {{-JWS}}, {{-JWK}} and {{-COSE-Alg}} apply to this specification as well.
+The security considerations of {{-JWS}}, {{-JWK}}, and {{-COSE-Alg}} apply to this specification as well.
 
 A detailed security analysis of SLH-DSA is beyond the scope of this specification; see {{FIPS-205}} for additional details.
 
@@ -279,12 +487,31 @@ through a domain separator inside the signing algorithm; Hash Envelope
 carries the digest and the digest algorithm at the COSE layer, outside the
 signature's domain separator.
 
+Signing a digest of the content, whether by means of Hash Envelope, an
+application-specific digest payload, or HashSLH-DSA, also makes the
+security of the signature depend on the collision resistance of the hash
+function used to compute the digest. Pure SLH-DSA applied directly to the
+content does not rely on collision resistance (see
+{{Section 9 of RFC9909}}). To maintain the security strength of SLH-DSA,
+Section 10.2 of {{FIPS-205}} states that such a digest needs to be
+generated with a hash function that provides at least 8n bits of classical
+security strength against both collision and second-preimage attacks. For
+the algorithms registered in this document, this corresponds to 128 bits
+of security strength and a digest length of at least 32 bytes.
+
 Applications that use Hash Envelope, or an application-specific JOSE digest
 payload, together with SLH-DSA need to ensure that the digest is recomputed
 over the original content and compared with the signed digest before
 treating the signature as valid for that content. Profiles that rely on
 this construction SHOULD specify the permitted hash algorithms and the
-verification procedure explicitly.
+verification procedure explicitly, and SHOULD ensure that the indication
+that the payload is a digest, together with the digest algorithm, is
+covered by the signature. Without such an indication, a signature over a
+digest payload could be reinterpreted as a signature over content, or vice
+versa {{Strenzke2026a}}. Hash Envelope provides this indication by
+requiring the payload hash algorithm to be carried in the protected header
+{{RFC9995}}. A JOSE profile can provide it, for example, by means of a
+header parameter in the JWS Protected Header.
 
 If future deployment experience shows clear demand for algorithm-level
 pre-hash semantics in JOSE or COSE, separate registrations for HashSLH-DSA
@@ -364,14 +591,14 @@ originate from a trusted and cryptographically secure source of randomness.
 
 ## New COSE Algorithms
 
-IANA is requested to add the following entries to the COSE Algorithms Registry.
+IANA is requested to add the following entries to the "COSE Algorithms" registry under the "CBOR Object Signing and Encryption (COSE)" registry group.
 
 The following registration templates are provided in accordance with the procedures described in {{-COSE-Alg}}.
 
 ### SLH-DSA-SHA2-128s
 
 * Name: SLH-DSA-SHA2-128s
-* Value: TBD1 (requested assignment -51)
+* Value: TBD1 (requested assignment -61)
 * Description: CBOR Object Signing Algorithm for SLH-DSA-SHA2-128s
 * Capabilities: `[kty]`
 * Change Controller: IETF
@@ -381,7 +608,7 @@ The following registration templates are provided in accordance with the procedu
 ### SLH-DSA-SHAKE-128s
 
 * Name: SLH-DSA-SHAKE-128s
-* Value: TBD2 (requested assignment -52)
+* Value: TBD2 (requested assignment -62)
 * Description: CBOR Object Signing Algorithm for SLH-DSA-SHAKE-128s
 * Capabilities: `[kty]`
 * Change Controller: IETF
@@ -390,9 +617,9 @@ The following registration templates are provided in accordance with the procedu
 
 ## New JOSE Algorithms
 
-IANA is requested to add the following entries to the JSON Web Signature and Encryption Algorithms Registry.
+IANA is requested to add the following entries to the "JSON Web Signature and Encryption Algorithms" registry under the "JSON Object Signing and Encryption (JOSE)" registry group.
 
-The following completed registration templates are provided as described in {{-JWA}}.
+The following registration templates are provided as described in {{-JWA}}.
 
 ### SLH-DSA-SHA2-128s
 
@@ -416,7 +643,7 @@ The following completed registration templates are provided as described in {{-J
 
 --- back
 
-# Relationship to SLH-DSA in CMS
+# Relationship to SLH-DSA in CMS {#sec-pos-cms}
 
 {{RFC9814}} specifies conventions for using SLH-DSA with the Cryptographic
 Message Syntax (CMS). This document follows the same FIPS 205 definition of
@@ -450,7 +677,7 @@ The main differences are protocol and registry choices:
   algorithms they define, and neither defines HashSLH-DSA algorithm
   identifiers for its target protocol.
 
-# Examples
+# Examples {#sec-examples}
 
 These examples were generated using Cloudflare CIRCL and
 cross-validated against the Trail of Bits go-slh-dsa implementation.
@@ -514,4 +741,4 @@ repository.
 # Acknowledgments
 {:numbered="false"}
 
-We would like to thank Emil Lundberg, John Preuß Mattsson, Filip Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil Madden, Lucas Prabel, David Waite, Roy Williams, and Anders Rundgren for their valuable review feedback and contributions.
+We would like to thank Emil Lundberg, John Preuß Mattsson, Filip Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren, and Michael P for their valuable review feedback and contributions.
