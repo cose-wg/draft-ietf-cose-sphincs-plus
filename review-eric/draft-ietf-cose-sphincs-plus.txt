@@ -718,7 +718,7 @@ Table of Contents
 
    *  JOSE Implementation Requirements: Optional
 
-   *  Change Controller: IETF
+   *  Change Controller: IESG
 
    *  Specification Document(s): RFC XXXX
 
@@ -735,7 +735,7 @@ Table of Contents
 
    *  JOSE Implementation Requirements: Optional
 
-   *  Change Controller: IETF
+   *  Change Controller: IESG
 
    *  Specification Document(s): RFC XXXX
 
@@ -1518,8 +1518,9 @@ Acknowledgments
    We would like to thank Emil Lundberg, John Preuß Mattsson, Filip
    Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ
    Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil
-   Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren, and
-   Michael P for their valuable review feedback and contributions.
+   Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren,
+   Michael P, Mohamed Boucadair, and Éric Vyncke for their valuable
+   review feedback and contributions.
 
 Contributors
 
