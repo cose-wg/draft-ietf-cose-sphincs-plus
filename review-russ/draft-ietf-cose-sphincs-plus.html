@@ -1198,16 +1198,19 @@ svg {
                 <p id="section-toc.1-1.7.2.1.1"><a href="#section-7.1" class="auto internal xref">7.1</a>.  <a href="#name-pre-hash-and-hashing-consid" class="internal xref">Pre-Hash and Hashing Considerations</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.2">
-                <p id="section-toc.1-1.7.2.2.1"><a href="#section-7.2" class="auto internal xref">7.2</a>.  <a href="#name-validating-public-keys" class="internal xref">Validating Public Keys</a></p>
+                <p id="section-toc.1-1.7.2.2.1"><a href="#section-7.2" class="auto internal xref">7.2</a>.  <a href="#name-sha-2-based-parameter-sets" class="internal xref">SHA-2-Based Parameter Sets</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.3">
-                <p id="section-toc.1-1.7.2.3.1"><a href="#section-7.3" class="auto internal xref">7.3</a>.  <a href="#name-side-channel-attacks" class="internal xref">Side-Channel Attacks</a></p>
+                <p id="section-toc.1-1.7.2.3.1"><a href="#section-7.3" class="auto internal xref">7.3</a>.  <a href="#name-validating-public-keys" class="internal xref">Validating Public Keys</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.4">
-                <p id="section-toc.1-1.7.2.4.1"><a href="#section-7.4" class="auto internal xref">7.4</a>.  <a href="#name-deterministic-and-randomize" class="internal xref">Deterministic and Randomized Signing</a></p>
+                <p id="section-toc.1-1.7.2.4.1"><a href="#section-7.4" class="auto internal xref">7.4</a>.  <a href="#name-side-channel-attacks" class="internal xref">Side-Channel Attacks</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.5">
-                <p id="section-toc.1-1.7.2.5.1"><a href="#section-7.5" class="auto internal xref">7.5</a>.  <a href="#name-randomness-considerations" class="internal xref">Randomness Considerations</a></p>
+                <p id="section-toc.1-1.7.2.5.1"><a href="#section-7.5" class="auto internal xref">7.5</a>.  <a href="#name-deterministic-and-randomize" class="internal xref">Deterministic and Randomized Signing</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.6">
+                <p id="section-toc.1-1.7.2.6.1"><a href="#section-7.6" class="auto internal xref">7.6</a>.  <a href="#name-randomness-considerations" class="internal xref">Randomness Considerations</a></p>
 </li>
             </ul>
 </li>
@@ -1749,65 +1752,91 @@ pre-hash semantics in JOSE or COSE, separate registrations for HashSLH-DSA
 could be defined in a future specification.<a href="#section-7.1-8" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="validating-public-keys">
+<div id="sha-2-based-parameter-sets">
 <section id="section-7.2">
-        <h3 id="name-validating-public-keys">
-<a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-validating-public-keys" class="section-name selfRef">Validating Public Keys</a>
+        <h3 id="name-sha-2-based-parameter-sets">
+<a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-sha-2-based-parameter-sets" class="section-name selfRef">SHA-2-Based Parameter Sets</a>
         </h3>
-<p id="section-7.2-1">Before using an SLH-DSA AKP key, implementations <span class="bcp14">MUST</span> validate all
+<p id="section-7.2-1">The algorithms registered in this document are not affected by the known
+attacks that exploit the 256-bit chaining state of SHA-256.<a href="#section-7.2-1" class="pilcrow">¶</a></p>
+<p id="section-7.2-2">SHA-256 is a Merkle-Damgaard construction with a 256-bit chaining state.
+A collision on this state can be found with about 2^128 hash computations,
+regardless of the security level targeted by the scheme that uses SHA-256.
+Attacks that exploit such collisions can therefore reduce the security of
+hash-based signature schemes that use SHA-256 to target more than 128 bits
+of security. Such a weakness was found in SPHINCS+ at security category 5
+<span>[<a href="#Perlner2022" class="cite xref">Perlner2022</a>]</span>, and FIPS 205 therefore uses SHA-512 for the affected
+functions in its SHA-2-based parameter sets for security categories 3 and 5
+(see Appendix A of <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span>). Similar attacks have since been described
+for the SHA-256-based parameter sets of the stateful hash-based signature
+schemes HSS/LMS and XMSS <span>[<a href="#Strenzke2026b" class="cite xref">Strenzke2026b</a>]</span> <span>[<a href="#Guo2026" class="cite xref">Guo2026</a>]</span>.<a href="#section-7.2-2" class="pilcrow">¶</a></p>
+<p id="section-7.2-3">SLH-DSA-SHA2-128s, the only SHA-2-based algorithm registered in this
+document, targets security category 1. Its security parameter <code>n</code> is 128
+bits, half the width of the chaining state, so a collision on the chaining
+state costs as much as the targeted security level and the attacks provide
+no advantage. SLH-DSA-SHAKE-128s does not use a Merkle-Damgaard
+construction.<a href="#section-7.2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="validating-public-keys">
+<section id="section-7.3">
+        <h3 id="name-validating-public-keys">
+<a href="#section-7.3" class="section-number selfRef">7.3. </a><a href="#name-validating-public-keys" class="section-name selfRef">Validating Public Keys</a>
+        </h3>
+<p id="section-7.3-1">Before using an SLH-DSA AKP key, implementations <span class="bcp14">MUST</span> validate all
 algorithm-related key parameters. For the algorithms registered in this
 document, the <code>alg</code> parameter <span class="bcp14">MUST</span> identify one of the SLH-DSA algorithms
 registered in this document and the <code>pub</code> parameter <span class="bcp14">MUST</span> be present and <span class="bcp14">MUST</span>
-have the length specified in <a href="#slh-dsa-keys" class="auto internal xref">Section 4</a>.<a href="#section-7.2-1" class="pilcrow">¶</a></p>
-<p id="section-7.2-2">These checks correspond to the public key validation requirement in Section
+have the length specified in <a href="#slh-dsa-keys" class="auto internal xref">Section 4</a>.<a href="#section-7.3-1" class="pilcrow">¶</a></p>
+<p id="section-7.3-2">These checks correspond to the public key validation requirement in Section
 3.1 of <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span>, which requires implementations to verify that the
 public key is <code>2n</code> bytes in length. If assurance of private-key possession
 is obtained via regeneration, the private key checks in Section 3.1 of
 <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span> also apply: the private key is checked to be <code>4n</code> bytes in
 length, <code>PK.root</code> is recomputed from <code>SK.seed</code> and <code>PK.seed</code>, and the
-recomputed value is compared with the value in the private key.<a href="#section-7.2-2" class="pilcrow">¶</a></p>
+recomputed value is compared with the value in the private key.<a href="#section-7.3-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="side-channel-attacks">
-<section id="section-7.3">
+<section id="section-7.4">
         <h3 id="name-side-channel-attacks">
-<a href="#section-7.3" class="section-number selfRef">7.3. </a><a href="#name-side-channel-attacks" class="section-name selfRef">Side-Channel Attacks</a>
+<a href="#section-7.4" class="section-number selfRef">7.4. </a><a href="#name-side-channel-attacks" class="section-name selfRef">Side-Channel Attacks</a>
         </h3>
-<p id="section-7.3-1">Implementations of the signing algorithm <span class="bcp14">SHOULD</span> protect the private key
+<p id="section-7.4-1">Implementations of the signing algorithm <span class="bcp14">SHOULD</span> protect the private key
 from side-channel attacks. Not all parts of the signing operation need to
 be constant time. Only the operations that process the private key, or
 secret values derived from it, need this protection <span>[<a href="#SLotH" class="cite xref">SLotH</a>]</span>. In
 addition, passive power and emissions side-channel attacks can leak the
 SLH-DSA private key. Countermeasures against these attacks are described
-in <span>[<a href="#SLotH" class="cite xref">SLotH</a>]</span>.<a href="#section-7.3-1" class="pilcrow">¶</a></p>
+in <span>[<a href="#SLotH" class="cite xref">SLotH</a>]</span>.<a href="#section-7.4-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="deterministic-and-randomized-signing">
-<section id="section-7.4">
+<section id="section-7.5">
         <h3 id="name-deterministic-and-randomize">
-<a href="#section-7.4" class="section-number selfRef">7.4. </a><a href="#name-deterministic-and-randomize" class="section-name selfRef">Deterministic and Randomized Signing</a>
+<a href="#section-7.5" class="section-number selfRef">7.5. </a><a href="#name-deterministic-and-randomize" class="section-name selfRef">Deterministic and Randomized Signing</a>
         </h3>
-<p id="section-7.4-1"><span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span> permits both deterministic and randomized (hedged) signing.
+<p id="section-7.5-1"><span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span> permits both deterministic and randomized (hedged) signing.
 The choice of mode is implementation-defined; signatures produced under
 either mode are verifiable with the same public key, and verifiers cannot
-and need not distinguish them.<a href="#section-7.4-1" class="pilcrow">¶</a></p>
-<p id="section-7.4-2">Deterministic signing is simpler and removes a runtime dependency on a
+and need not distinguish them.<a href="#section-7.5-1" class="pilcrow">¶</a></p>
+<p id="section-7.5-2">Deterministic signing is simpler and removes a runtime dependency on a
 random number generator at signing time. Randomized signing offers
 improved resistance to fault and side-channel attacks that target the
 signing operation, at the cost of requiring a high-quality random source
-on every invocation.<a href="#section-7.4-2" class="pilcrow">¶</a></p>
-<p id="section-7.4-3">Implementations that select randomized signing <span class="bcp14">MUST</span> source the per-signature
+on every invocation.<a href="#section-7.5-2" class="pilcrow">¶</a></p>
+<p id="section-7.5-3">Implementations that select randomized signing <span class="bcp14">MUST</span> source the per-signature
 randomness from a trusted and cryptographically secure source as described
-in Section 9.2 of <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span>.<a href="#section-7.4-3" class="pilcrow">¶</a></p>
+in Section 9.2 of <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span>.<a href="#section-7.5-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="randomness-considerations">
-<section id="section-7.5">
+<section id="section-7.6">
         <h3 id="name-randomness-considerations">
-<a href="#section-7.5" class="section-number selfRef">7.5. </a><a href="#name-randomness-considerations" class="section-name selfRef">Randomness Considerations</a>
+<a href="#section-7.6" class="section-number selfRef">7.6. </a><a href="#name-randomness-considerations" class="section-name selfRef">Randomness Considerations</a>
         </h3>
-<p id="section-7.5-1">All random values used by SLH-DSA key generation or randomized signing <span class="bcp14">MUST</span>
-originate from a trusted and cryptographically secure source of randomness.<a href="#section-7.5-1" class="pilcrow">¶</a></p>
+<p id="section-7.6-1">All random values used by SLH-DSA key generation or randomized signing <span class="bcp14">MUST</span>
+originate from a trusted and cryptographically secure source of randomness.<a href="#section-7.6-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -2013,6 +2042,10 @@ originate from a trusted and cryptographically secure source of randomness.<a hr
 <a href="#section-9.2" class="section-number selfRef">9.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
         </h3>
 <dl class="references">
+<dt id="Guo2026">[Guo2026]</dt>
+        <dd>
+<span class="refAuthor">Guo, C.</span>, <span class="refAuthor">Cheng, H.</span>, <span class="refAuthor">Preneel, B.</span>, and <span class="refAuthor">M. Wang</span>, <span class="refTitle">"Provable Security of SHA-256-Based LMS Revisited in the Ideal-Cipher Model"</span>, <span class="seriesInfo">Cryptology ePrint Archive Paper 2026/2624</span>, <time datetime="2026-10" class="refDate">October 2026</time>, <span>&lt;<a href="https://eprint.iacr.org/2026/2624">https://eprint.iacr.org/2026/2624</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="IANA.cose">[IANA.cose]</dt>
         <dd>
 <span class="refAuthor">IANA</span>, <span class="refTitle">"CBOR Object Signing and Encryption (COSE)"</span>, <span>&lt;<a href="https://www.iana.org/assignments/cose">https://www.iana.org/assignments/cose</a>&gt;</span>. </dd>
@@ -2020,6 +2053,10 @@ originate from a trusted and cryptographically secure source of randomness.<a hr
 <dt id="IANA.jose">[IANA.jose]</dt>
         <dd>
 <span class="refAuthor">IANA</span>, <span class="refTitle">"JSON Object Signing and Encryption (JOSE)"</span>, <span>&lt;<a href="https://www.iana.org/assignments/jose">https://www.iana.org/assignments/jose</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="Perlner2022">[Perlner2022]</dt>
+        <dd>
+<span class="refAuthor">Perlner, R.</span>, <span class="refAuthor">Kelsey, J.</span>, and <span class="refAuthor">D. Cooper</span>, <span class="refTitle">"Breaking Category Five SPHINCS+ with SHA-256"</span>, <span class="refContent">Post-Quantum Cryptography (PQCrypto 2022), LNCS 13512, pp. 501-522</span>, <span class="seriesInfo">DOI 10.1007/978-3-031-17234-2_23</span>, <time datetime="2022" class="refDate">2022</time>, <span>&lt;<a href="https://eprint.iacr.org/2022/1061">https://eprint.iacr.org/2022/1061</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC7519">[RFC7519]</dt>
         <dd>
@@ -2054,8 +2091,12 @@ originate from a trusted and cryptographically secure source of randomness.<a hr
 <span class="refAuthor">Saarinen, M.-J.</span>, <span class="refTitle">"Accelerating SLH-DSA by Two Orders of Magnitude with a Single Hash Unit"</span>, <span class="seriesInfo">Cryptology ePrint Archive Paper 2024/367</span>, <span class="seriesInfo">DOI 10.1007/978-3-031-68376-3_9</span>, <time datetime="2024" class="refDate">2024</time>, <span>&lt;<a href="https://eprint.iacr.org/2024/367">https://eprint.iacr.org/2024/367</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="Strenzke2026a">[Strenzke2026a]</dt>
-      <dd>
+        <dd>
 <span class="refAuthor">Strenzke, F.</span>, <span class="refTitle">"Scaling of Memory and Bandwidth Requirements of Post-Quantum Signatures with Message Size"</span>, <span class="seriesInfo">Cryptology ePrint Archive Paper 2026/617</span>, <span class="seriesInfo">DOI 10.1007/978-3-032-28946-9_6</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://eprint.iacr.org/2026/617">https://eprint.iacr.org/2026/617</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="Strenzke2026b">[Strenzke2026b]</dt>
+      <dd>
+<span class="refAuthor">Strenzke, F.</span>, <span class="refTitle">"A Kelsey-Kohno Attack Variant against SHA-2 Message Digests in HSS/LMS and XMSS"</span>, <span class="seriesInfo">Cryptology ePrint Archive Paper 2026/2635</span>, <time datetime="2026-10" class="refDate">October 2026</time>, <span>&lt;<a href="https://eprint.iacr.org/2026/2635">https://eprint.iacr.org/2026/2635</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 </dl>
 </section>
