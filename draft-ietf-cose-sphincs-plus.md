@@ -72,6 +72,7 @@ informative:
   IANA.jose: IANA.jose
   IANA.cose: IANA.cose
   RFC9995:
+  RFC8152:
   RFC9814:
   RFC9909:
   SLotH:
@@ -164,7 +165,7 @@ The document makes use of the following notation:
 
 # The SLH-DSA Algorithm Family
 
-This document registers two SLH-DSA parameter sets at NIST security category 1.
+This document registers two SLH-DSA parameter sets at US NIST security category 1.
 
 This document registers the following algorithms in {{-IANA.jose}}:
 
@@ -182,10 +183,10 @@ This document registers the following algorithms in {{-IANA.cose}}:
 | SLH-DSA-SHAKE-128s | TBD2 (-62) | CBOR Object Signing Algorithm for SLH-DSA-SHAKE-128s |
 {: #cose-algorithms align="left" title="COSE Algorithms for SLH-DSA"}
 
-{{FIPS-205}} defines twelve parameter sets in total, across three NIST
+{{FIPS-205}} defines twelve parameter sets in total, across three US NIST
 security categories (1, 3, 5), two hash function families (SHA2 and SHAKE),
 and two size/speed tradeoffs (small `s` and fast `f`). This document
-registers only the two NIST Category 1, "small" parameter sets - one for
+registers only the two US NIST Category 1, "small" parameter sets - one for
 each hash function family. Limiting the initial registration to a small
 set is intended to maximize interoperability among early implementations
 and to keep the JOSE and COSE registries focused.
@@ -515,8 +516,8 @@ Applications that use Hash Envelope, or an application-specific JOSE digest
 payload, together with SLH-DSA need to ensure that the digest is recomputed
 over the original content and compared with the signed digest before
 treating the signature as valid for that content. Profiles that rely on
-this construction SHOULD specify the permitted hash algorithms and the
-verification procedure explicitly, and SHOULD ensure that the indication
+this construction MUST specify the permitted hash algorithms and the
+verification procedure explicitly, and MUST ensure that the indication
 that the payload is a digest, together with the digest algorithm, is
 covered by the signature. Without such an indication, a signature over a
 digest payload could be reinterpreted as a signature over content, or vice
@@ -579,6 +580,10 @@ addition, passive power and emissions side-channel attacks can leak the
 SLH-DSA private key. Countermeasures against these attacks are described
 in {{SLotH}}.
 
+This protection can be omitted when an attacker cannot observe the
+signing operation, for example when signing takes place on a physically
+protected system that does not share hardware with untrusted code.
+
 ## Deterministic and Randomized Signing
 
 {{FIPS-205}} permits both deterministic and randomized (hedged) signing.
@@ -602,6 +607,16 @@ All random values used by SLH-DSA key generation or randomized signing MUST
 originate from a trusted and cryptographically secure source of randomness.
 
 # IANA Considerations
+
+The "Recommended" column of the "COSE Algorithms" registry and the "JOSE
+Implementation Requirements" column of the "JSON Web Signature and
+Encryption Algorithms" registry have different meanings. The former
+indicates whether the IETF has a consensus recommendation to use an
+algorithm ({{Section 16.4 of RFC8152}}), while the latter indicates whether
+JOSE implementations are expected to implement it
+({{Section 7.1.1 of RFC7518}}). The values requested below, "Yes" and
+"Optional", are therefore not in conflict and match those registered for
+ML-DSA in {{-ML-DSA}}.
 
 ## New COSE Algorithms
 
@@ -641,7 +656,7 @@ The following registration templates are provided as described in {{-JWA}}.
 * Algorithm Description: SLH-DSA-SHA2-128s as described in FIPS 205.
 * Algorithm Usage Location(s): alg
 * JOSE Implementation Requirements: Optional
-* Change Controller: IETF
+* Change Controller: IESG
 * Specification Document(s): RFC XXXX
 * Algorithm Analysis Documents(s): {{FIPS-205}}
 
@@ -651,7 +666,7 @@ The following registration templates are provided as described in {{-JWA}}.
 * Algorithm Description: SLH-DSA-SHAKE-128s as described in FIPS 205.
 * Algorithm Usage Location(s): alg
 * JOSE Implementation Requirements: Optional
-* Change Controller: IETF
+* Change Controller: IESG
 * Specification Document(s): RFC XXXX
 * Algorithm Analysis Documents(s): {{FIPS-205}}
 
@@ -755,4 +770,4 @@ repository.
 # Acknowledgments
 {:numbered="false"}
 
-We would like to thank Emil Lundberg, John Preuß Mattsson, Filip Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren, and Michael P for their valuable review feedback and contributions.
+We would like to thank Emil Lundberg, John Preuß Mattsson, Filip Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren, Michael P, Mohamed Boucadair, and Éric Vyncke for their valuable review feedback and contributions.
