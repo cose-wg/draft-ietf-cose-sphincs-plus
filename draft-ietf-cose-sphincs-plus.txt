@@ -5,10 +5,10 @@
 CBOR Object Signing and Encryption                            M. Prorock
 Internet-Draft                                                  mesur.io
 Intended status: Standards Track                               O. Steele
-Expires: 15 June 2027                                       Tradeverifyd
+Expires: 16 June 2027                                       Tradeverifyd
                                                            H. Tschofenig
                                                                 UniBw M.
-                                                        12 December 2026
+                                                        13 December 2026
 
 
                        SLH-DSA for JOSE and COSE
@@ -59,7 +59,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 15 June 2027.
+   This Internet-Draft will expire on 16 June 2027.
 
 Copyright Notice
 
@@ -150,8 +150,8 @@ Table of Contents
 
 3.  The SLH-DSA Algorithm Family
 
-   This document registers two SLH-DSA parameter sets at NIST security
-   category 1.
+   This document registers two SLH-DSA parameter sets at US NIST
+   security category 1.
 
    This document registers the following algorithms in [IANA.jose]:
 
@@ -183,10 +183,10 @@ Table of Contents
 
                    Table 2: COSE Algorithms for SLH-DSA
 
-   [FIPS-205] defines twelve parameter sets in total, across three NIST
-   security categories (1, 3, 5), two hash function families (SHA2 and
-   SHAKE), and two size/speed tradeoffs (small s and fast f).  This
-   document registers only the two NIST Category 1, "small" parameter
+   [FIPS-205] defines twelve parameter sets in total, across three US
+   NIST security categories (1, 3, 5), two hash function families (SHA2
+   and SHAKE), and two size/speed tradeoffs (small s and fast f).  This
+   document registers only the two US NIST Category 1, "small" parameter
    sets - one for each hash function family.  Limiting the initial
    registration to a small set is intended to maximize interoperability
    among early implementations and to keep the JOSE and COSE registries
@@ -551,8 +551,8 @@ Table of Contents
    digest payload, together with SLH-DSA need to ensure that the digest
    is recomputed over the original content and compared with the signed
    digest before treating the signature as valid for that content.
-   Profiles that rely on this construction SHOULD specify the permitted
-   hash algorithms and the verification procedure explicitly, and SHOULD
+   Profiles that rely on this construction MUST specify the permitted
+   hash algorithms and the verification procedure explicitly, and MUST
    ensure that the indication that the payload is a digest, together
    with the digest algorithm, is covered by the signature.  Without such
    an indication, a signature over a digest payload could be
@@ -618,6 +618,11 @@ Table of Contents
    channel attacks can leak the SLH-DSA private key.  Countermeasures
    against these attacks are described in [SLotH].
 
+   This protection can be omitted when an attacker cannot observe the
+   signing operation, for example when signing takes place on a
+   physically protected system that does not share hardware with
+   untrusted code.
+
 7.5.  Deterministic and Randomized Signing
 
    [FIPS-205] permits both deterministic and randomized (hedged)
@@ -642,6 +647,16 @@ Table of Contents
    source of randomness.
 
 8.  IANA Considerations
+
+   The "Recommended" column of the "COSE Algorithms" registry and the
+   "JOSE Implementation Requirements" column of the "JSON Web Signature
+   and Encryption Algorithms" registry have different meanings.  The
+   former indicates whether the IETF has a consensus recommendation to
+   use an algorithm (Section 16.4 of [RFC8152]), while the latter
+   indicates whether JOSE implementations are expected to implement it
+   (Section 7.1.1 of [RFC7518]).  The values requested below, "Yes" and
+   "Optional", are therefore not in conflict and match those registered
+   for ML-DSA in [RFC9964].
 
 8.1.  New COSE Algorithms
 
@@ -703,7 +718,7 @@ Table of Contents
 
    *  JOSE Implementation Requirements: Optional
 
-   *  Change Controller: IETF
+   *  Change Controller: IESG
 
    *  Specification Document(s): RFC XXXX
 
@@ -720,7 +735,7 @@ Table of Contents
 
    *  JOSE Implementation Requirements: Optional
 
-   *  Change Controller: IETF
+   *  Change Controller: IESG
 
    *  Specification Document(s): RFC XXXX
 
@@ -798,6 +813,10 @@ Table of Contents
               the Constrained Application Protocol (CoAP)", RFC 7959,
               DOI 10.17487/RFC7959, August 2016,
               <https://www.rfc-editor.org/rfc/rfc7959>.
+
+   [RFC8152]  Schaad, J., "CBOR Object Signing and Encryption (COSE)",
+              RFC 8152, DOI 10.17487/RFC8152, July 2017,
+              <https://www.rfc-editor.org/rfc/rfc8152>.
 
    [RFC8778]  Housley, R., "Use of the HSS/LMS Hash-Based Signature
               Algorithm with CBOR Object Signing and Encryption (COSE)",
@@ -1499,8 +1518,9 @@ Acknowledgments
    We would like to thank Emil Lundberg, John Preuß Mattsson, Filip
    Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ
    Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil
-   Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren, and
-   Michael P for their valuable review feedback and contributions.
+   Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren,
+   Michael P, Mohamed Boucadair, and Éric Vyncke for their valuable
+   review feedback and contributions.
 
 Contributors
 
