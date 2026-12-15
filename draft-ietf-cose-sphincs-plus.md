@@ -72,6 +72,7 @@ informative:
   IANA.jose: IANA.jose
   IANA.cose: IANA.cose
   RFC9995:
+  RFC8937:
   RFC8152:
   RFC9814:
   RFC9909:
