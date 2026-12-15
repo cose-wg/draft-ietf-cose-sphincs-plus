@@ -1828,9 +1828,6 @@ random number generator at signing time. Randomized signing offers
 improved resistance to fault and side-channel attacks that target the
 signing operation, at the cost of requiring a high-quality random source
 on every invocation.<a href="#section-7.5-2" class="pilcrow">¶</a></p>
-<p id="section-7.5-3">Implementations that select randomized signing <span class="bcp14">MUST</span> source the per-signature
-randomness from a trusted and cryptographically secure source as described
-in Section 9.2 of <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span>.<a href="#section-7.5-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="randomness-considerations">
@@ -1838,8 +1835,14 @@ in Section 9.2 of <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</sp
         <h3 id="name-randomness-considerations">
 <a href="#section-7.6" class="section-number selfRef">7.6. </a><a href="#name-randomness-considerations" class="section-name selfRef">Randomness Considerations</a>
         </h3>
-<p id="section-7.6-1">All random values used by SLH-DSA key generation or randomized signing <span class="bcp14">MUST</span>
-originate from a trusted and cryptographically secure source of randomness <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span>.<a href="#section-7.6-1" class="pilcrow">¶</a></p>
+<p id="section-7.6-1">All random values used for SLH-DSA key generation <span class="bcp14">MUST</span> originate from a
+trusted and cryptographically secure source of randomness.<a href="#section-7.6-1" class="pilcrow">¶</a></p>
+<p id="section-7.6-2">Implementations that use randomized (hedged) signing, as specified in
+Section 9.2 of <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span>, <span class="bcp14">MUST</span> generate fresh per-signature randomness
+using a cryptographically secure random bit generator.<a href="#section-7.6-2" class="pilcrow">¶</a></p>
+<p id="section-7.6-3"><span>[<a href="#RFC8937" class="cite xref">RFC8937</a>]</span> discusses the security risks associated with weak or compromised
+random number generators and describes an approach to improving the
+robustness of randomness generation.<a href="#section-7.6-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -2085,6 +2088,10 @@ ML-DSA in <span>[<a href="#RFC9964" class="cite xref">RFC9964</a>]</span>.<a hre
 <dt id="RFC8778">[RFC8778]</dt>
         <dd>
 <span class="refAuthor">Housley, R.</span>, <span class="refTitle">"Use of the HSS/LMS Hash-Based Signature Algorithm with CBOR Object Signing and Encryption (COSE)"</span>, <span class="seriesInfo">RFC 8778</span>, <span class="seriesInfo">DOI 10.17487/RFC8778</span>, <time datetime="2020-04" class="refDate">April 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8778">https://www.rfc-editor.org/rfc/rfc8778</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8937">[RFC8937]</dt>
+        <dd>
+<span class="refAuthor">Cremers, C.</span>, <span class="refAuthor">Garratt, L.</span>, <span class="refAuthor">Smyshlyaev, S.</span>, <span class="refAuthor">Sullivan, N.</span>, and <span class="refAuthor">C. Wood</span>, <span class="refTitle">"Randomness Improvements for Security Protocols"</span>, <span class="seriesInfo">RFC 8937</span>, <span class="seriesInfo">DOI 10.17487/RFC8937</span>, <time datetime="2020-10" class="refDate">October 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8937">https://www.rfc-editor.org/rfc/rfc8937</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC9110">[RFC9110]</dt>
         <dd>

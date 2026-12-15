@@ -636,15 +636,18 @@ Table of Contents
    signing operation, at the cost of requiring a high-quality random
    source on every invocation.
 
-   Implementations that select randomized signing MUST source the per-
-   signature randomness from a trusted and cryptographically secure
-   source as described in Section 9.2 of [FIPS-205].
-
 7.6.  Randomness Considerations
 
-   All random values used by SLH-DSA key generation or randomized
-   signing MUST originate from a trusted and cryptographically secure
-   source of randomness [FIPS-205].
+   All random values used for SLH-DSA key generation MUST originate from
+   a trusted and cryptographically secure source of randomness.
+
+   Implementations that use randomized (hedged) signing, as specified in
+   Section 9.2 of [FIPS-205], MUST generate fresh per-signature
+   randomness using a cryptographically secure random bit generator.
+
+   [RFC8937] discusses the security risks associated with weak or
+   compromised random number generators and describes an approach to
+   improving the robustness of randomness generation.
 
 8.  IANA Considerations
 
@@ -822,6 +825,11 @@ Table of Contents
               Algorithm with CBOR Object Signing and Encryption (COSE)",
               RFC 8778, DOI 10.17487/RFC8778, April 2020,
               <https://www.rfc-editor.org/rfc/rfc8778>.
+
+   [RFC8937]  Cremers, C., Garratt, L., Smyshlyaev, S., Sullivan, N.,
+              and C. Wood, "Randomness Improvements for Security
+              Protocols", RFC 8937, DOI 10.17487/RFC8937, October 2020,
+              <https://www.rfc-editor.org/rfc/rfc8937>.
 
    [RFC9110]  Fielding, R., Ed., Nottingham, M., Ed., and J. Reschke,
               Ed., "HTTP Semantics", STD 97, RFC 9110,
