@@ -604,7 +604,7 @@ in Section 9.2 of {{FIPS-205}}.
 ## Randomness Considerations
 
 All random values used by SLH-DSA key generation or randomized signing MUST
-originate from a trusted and cryptographically secure source of randomness.
+originate from a trusted and cryptographically secure source of randomness {{FIPS-205}}.
 
 # IANA Considerations
 
@@ -770,4 +770,4 @@ repository.
 # Acknowledgments
 {:numbered="false"}
 
-We would like to thank Emil Lundberg, John Preuß Mattsson, Filip Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren, Michael P, Mohamed Boucadair, and Éric Vyncke for their valuable review feedback and contributions.
+We would like to thank Emil Lundberg, John Preuß Mattsson, Filip Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren, Michael P, Mohamed Boucadair, Vijay K. Gurbani, and Éric Vyncke for their valuable review feedback and contributions.
