@@ -604,7 +604,7 @@ in Section 9.2 of {{FIPS-205}}.
 ## Randomness Considerations
 
 All random values used by SLH-DSA key generation or randomized signing MUST
-originate from a trusted and cryptographically secure source of randomness {{FIPS-205}}.
+originate from a trusted and cryptographically secure source of randomness {{RFC8937}}.
 
 # IANA Considerations
 
