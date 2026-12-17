@@ -5,10 +5,10 @@
 CBOR Object Signing and Encryption                            M. Prorock
 Internet-Draft                                                  mesur.io
 Intended status: Standards Track                               O. Steele
-Expires: 18 June 2027                                       Tradeverifyd
+Expires: 20 June 2027                                       Tradeverifyd
                                                            H. Tschofenig
                                                                 UniBw M.
-                                                        15 December 2026
+                                                        17 December 2026
 
 
                        SLH-DSA for JOSE and COSE
@@ -59,7 +59,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 18 June 2027.
+   This Internet-Draft will expire on 20 June 2027.
 
 Copyright Notice
 
@@ -1527,8 +1527,8 @@ Acknowledgments
    Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ
    Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil
    Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren,
-   Michael P, Mohamed Boucadair, Vijay K.  Gurbani, and Éric Vyncke for
-   their valuable review feedback and contributions.
+   Michael P, Mohamed Boucadair, Vijay K.  Gurbani, Charles Eckel, and
+   Éric Vyncke for their valuable review feedback and contributions.
 
 Contributors
 
