@@ -72,6 +72,7 @@ informative:
   IANA.jose: IANA.jose
   IANA.cose: IANA.cose
   RFC9995:
+  RFC8937:
   RFC8152:
   RFC9814:
   RFC9909:
@@ -126,7 +127,9 @@ informative:
   RFC7519:
   RFC7959:
   RFC8778:
+  RFC8792:
   RFC9110:
+  RFC10008:
   Strenzke2026a:
     title: "Scaling of Memory and Bandwidth Requirements of Post-Quantum Signatures with Message Size"
     author:
@@ -193,7 +196,7 @@ and to keep the JOSE and COSE registries focused.
 
 SLH-DSA is expected to be most relevant for deployments that specifically
 need a stateless hash-based digital signature scheme, or that want algorithmic
-diversity as a fallback to other post-quantum signature schemes. Firmware
+diversity as a fallback for other post-quantum signature schemes. Firmware
 signing in embedded systems is often cited as a primary use case for this
 algorithm. Registration of these algorithms does not imply that every
 general-purpose JOSE or COSE implementation is expected to support them.
@@ -312,7 +315,8 @@ The size of the signature has the following operational consequences:
   own exceeds the 8000 octets that {{Section 4.1 of RFC9110}} recommends as
   the minimum URI length to be supported. Deployments might need to raise
   these limits on every component along the path or convey the JWS in the
-  content of the HTTP message instead.
+  content of the HTTP message instead, for example by using the QUERY
+  method {{RFC10008}} for safe and idempotent requests.
 
 * Systems that store signed objects, such as token stores, audit logs, and
   transparency services, need to account for the increased storage
@@ -472,9 +476,11 @@ This document specifies only SLH-DSA for use with JOSE and COSE.
 HashSLH-DSA is out of scope.
 
 A key identified by an SLH-DSA algorithm identifier defined in this document
-MUST NOT be used to generate or verify a HashSLH-DSA signature, and vice
-versa. The same constraint is described for X.509 deployments in
-{{RFC9909}}.
+MUST NOT be used to generate or verify a HashSLH-DSA signature. Conversely,
+a key identified for use with HashSLH-DSA, for example by one of the
+HashSLH-DSA object identifiers defined in {{RFC9909}}, MUST NOT be used with
+the algorithms registered in this document. {{Section 8 of RFC9909}}
+describes the same constraint for X.509 deployments.
 
 This document does not define or register separate `HashSLH-DSA` algorithm
 identifiers for JOSE or COSE. Doing so would require distinct algorithm
@@ -570,6 +576,14 @@ is obtained via regeneration, the private key checks in Section 3.1 of
 length, `PK.root` is recomputed from `SK.seed` and `PK.seed`, and the
 recomputed value is compared with the value in the private key.
 
+When the `priv` parameter is present, implementations MUST also verify
+that it has the length specified in {{slh-dsa-keys}} and that its last
+`2n` bytes, which contain `PK.seed || PK.root`, are identical to the value
+of the `pub` parameter.
+
+If any of the checks described in this section fails, the key MUST be
+rejected.
+
 ## Side-Channel Attacks
 
 Implementations of the signing algorithm SHOULD protect the private key
@@ -586,25 +600,36 @@ protected system that does not share hardware with untrusted code.
 
 ## Deterministic and Randomized Signing
 
-{{FIPS-205}} permits both deterministic and randomized (hedged) signing.
-The choice of mode is implementation-defined; signatures produced under
-either mode are verifiable with the same public key, and verifiers cannot
-and need not distinguish them.
+{{FIPS-205}} permits both randomized (hedged) and deterministic signing.
+The choice affects only the signer. Signatures produced under either mode
+are verifiable with the same public key, and verifiers cannot and need not
+distinguish them. Verification requires no randomness, so a device that
+only verifies signatures, for example on firmware updates, does not need a
+random number generator for this purpose.
 
-Deterministic signing is simpler and removes a runtime dependency on a
-random number generator at signing time. Randomized signing offers
-improved resistance to fault and side-channel attacks that target the
-signing operation, at the cost of requiring a high-quality random source
-on every invocation.
+The hedged variant is the default in Section 9.2 of {{FIPS-205}} and SHOULD
+be used. It offers improved resistance to fault and side-channel attacks
+that target the signing operation and requires fresh randomness for every
+signature. The deterministic variant does not need randomness at signing
+time. It is useful when signatures have to be reproducible, for example
+for test vectors.
 
-Implementations that select randomized signing MUST source the per-signature
-randomness from a trusted and cryptographically secure source as described
-in Section 9.2 of {{FIPS-205}}.
+In line with Section 9.1 of {{FIPS-205}}, a key pair SHOULD be used with
+only one of the two variants. Neither the key representation nor the
+signature indicates the variant, so only the signer can ensure this.
 
 ## Randomness Considerations
 
-All random values used by SLH-DSA key generation or randomized signing MUST
-originate from a trusted and cryptographically secure source of randomness.
+All random values used for SLH-DSA key generation MUST originate from a
+trusted and cryptographically secure source of randomness.
+
+Implementations that use randomized (hedged) signing, as specified in
+Section 9.2 of {{FIPS-205}}, MUST generate fresh per-signature randomness
+using a cryptographically secure random bit generator.
+
+{{RFC8937}} discusses the security risks associated with weak or compromised
+random number generators and describes an approach to improving the
+robustness of randomness generation.
 
 # IANA Considerations
 
@@ -715,6 +740,10 @@ The source code used to generate these examples is available in the
 [cose-wg/draft-ietf-cose-sphincs-plus](https://github.com/cose-wg/draft-ietf-cose-sphincs-plus)
 repository.
 
+The signatures were generated with the deterministic variant so that the
+examples can be reproduced. Long lines are wrapped as described in
+{{RFC8792}}.
+
 ## JOSE
 
 ### SLH-DSA-SHA2-128s
@@ -729,6 +758,11 @@ repository.
 ~~~
 {: #SLH-DSA-SHA2-128s-public-jwk title="Example SLH-DSA-SHA2-128s Public JSON Web Key"}
 
+~~~
+{::include-fold testvectors/SLH-DSA-SHA2-128s/jws.txt}
+~~~
+{: #SLH-DSA-SHA2-128s-jws title="Example SLH-DSA-SHA2-128s JWS"}
+
 ### SLH-DSA-SHAKE-128s
 
 ~~~json
@@ -740,6 +774,11 @@ repository.
 {::include-fold testvectors/SLH-DSA-SHAKE-128s/public-jwk.json}
 ~~~
 {: #SLH-DSA-SHAKE-128s-public-jwk title="Example SLH-DSA-SHAKE-128s Public JSON Web Key"}
+
+~~~
+{::include-fold testvectors/SLH-DSA-SHAKE-128s/jws.txt}
+~~~
+{: #SLH-DSA-SHAKE-128s-jws title="Example SLH-DSA-SHAKE-128s JWS"}
 
 ## COSE
 
@@ -770,4 +809,4 @@ repository.
 # Acknowledgments
 {:numbered="false"}
 
-We would like to thank Emil Lundberg, John Preuß Mattsson, Filip Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren, Michael P, Mohamed Boucadair, and Éric Vyncke for their valuable review feedback and contributions.
+We would like to thank Emil Lundberg, John Preuß Mattsson, Filip Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren, Michael P, Mohamed Boucadair, Vijay K. Gurbani, Charles Eckel, Mike Bishop, and Éric Vyncke for their valuable review feedback and contributions.
