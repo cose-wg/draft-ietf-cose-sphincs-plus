@@ -75,6 +75,7 @@ informative:
   RFC8937:
   RFC8152:
   RFC9814:
+  RFC9864:
   RFC9909:
   SLotH:
     title: "Accelerating SLH-DSA by Two Orders of Magnitude with a Single Hash Unit"
@@ -127,6 +128,7 @@ informative:
   RFC7519:
   RFC7959:
   RFC8778:
+  RFC8900:
   RFC9110:
   Strenzke2026a:
     title: "Scaling of Memory and Bandwidth Requirements of Post-Quantum Signatures with Message Size"
@@ -170,18 +172,28 @@ This document registers two SLH-DSA parameter sets at US NIST security category 
 
 This document registers the following algorithms in {{-IANA.jose}}:
 
-| Name       | alg | Description |
-|-------------|------|-------------|
-| SLH-DSA-SHA2-128s  | SLH-DSA-SHA2-128s     | JSON Web Signature Algorithm for SLH-DSA-SHA2-128s |
-| SLH-DSA-SHAKE-128s | SLH-DSA-SHAKE-128s    | JSON Web Signature Algorithm for SLH-DSA-SHAKE-128s |
+| Registry Column | SLH-DSA-SHA2-128s | SLH-DSA-SHAKE-128s |
+|-----------------|-------------------|--------------------|
+| Algorithm Name | SLH-DSA-SHA2-128s | SLH-DSA-SHAKE-128s |
+| Algorithm Description | SLH-DSA-SHA2-128s as described in FIPS 205 | SLH-DSA-SHAKE-128s as described in FIPS 205 |
+| Algorithm Usage Location(s) | alg | alg |
+| JOSE Implementation Requirements | Optional | Optional |
+| Change Controller | IESG | IESG |
+| Reference | RFC XXXX | RFC XXXX |
+| Algorithm Analysis Document(s) | {{FIPS-205}} | {{FIPS-205}} |
 {: #jose-algorithms align="left" title="JOSE Algorithms for SLH-DSA"}
 
 This document registers the following algorithms in {{-IANA.cose}}:
 
-| Name       | alg | Description |
-|-------------|------|-------------|
-| SLH-DSA-SHA2-128s  | TBD1 (-61) | CBOR Object Signing Algorithm for SLH-DSA-SHA2-128s |
-| SLH-DSA-SHAKE-128s | TBD2 (-62) | CBOR Object Signing Algorithm for SLH-DSA-SHAKE-128s |
+| Registry Column | SLH-DSA-SHA2-128s | SLH-DSA-SHAKE-128s |
+|-----------------|-------------------|--------------------|
+| Name | SLH-DSA-SHA2-128s | SLH-DSA-SHAKE-128s |
+| Value | TBD1 (requested assignment -61) | TBD2 (requested assignment -62) |
+| Description | CBOR Object Signing Algorithm for SLH-DSA-SHA2-128s | CBOR Object Signing Algorithm for SLH-DSA-SHAKE-128s |
+| Capabilities | `[kty]` | `[kty]` |
+| Change Controller | IETF | IETF |
+| Reference | RFC XXXX | RFC XXXX |
+| Recommended | Yes | Yes |
 {: #cose-algorithms align="left" title="COSE Algorithms for SLH-DSA"}
 
 {{FIPS-205}} defines twelve parameter sets in total, across three US NIST
@@ -298,8 +310,9 @@ The size of the signature has the following operational consequences:
 * A JWS or COSE message carrying an SLH-DSA signature exceeds the maximum
   transmission unit (MTU) typically available on Internet paths and
   therefore does not fit into a single packet. Datagram-based protocols
-  need to rely on fragmentation or on an application-layer mechanism, such
-  as block-wise transfers in CoAP {{RFC7959}}. On low-bandwidth, lossy, or
+  need to rely on IP fragmentation, which is fragile on the Internet
+  {{RFC8900}}, or on an application-layer mechanism, such as block-wise
+  transfers in CoAP {{RFC7959}}. On low-bandwidth, lossy, or
   energy-constrained networks, transferring a signature of this size can
   take considerable time and energy, particularly when every message
   carries a signature.
@@ -613,12 +626,18 @@ robustness of randomness generation.
 
 # IANA Considerations
 
+RFC Editor: Please replace TBD1 and TBD2 with the values assigned by IANA,
+and "RFC XXXX" with the number assigned to this document. If the assigned
+values differ from -61 and -62, the COSE examples in {{sec-cose-examples}}
+also need to change.
+
 The "Recommended" column of the "COSE Algorithms" registry and the "JOSE
 Implementation Requirements" column of the "JSON Web Signature and
 Encryption Algorithms" registry have different meanings. The former
 indicates whether the IETF has a consensus recommendation to use an
-algorithm ({{Section 16.4 of RFC8152}}), while the latter indicates whether
-JOSE implementations are expected to implement it
+algorithm ({{Section 16.4 of RFC8152}}, as updated by
+{{Section 4.4 of RFC9864}}), while the latter indicates whether JOSE
+implementations are expected to implement it
 ({{Section 7.1.1 of RFC7518}}). The values requested below, "Yes" and
 "Optional", are therefore not in conflict and match those registered for
 ML-DSA in {{-ML-DSA}}.
@@ -746,7 +765,7 @@ repository.
 ~~~
 {: #SLH-DSA-SHAKE-128s-public-jwk title="Example SLH-DSA-SHAKE-128s Public JSON Web Key"}
 
-## COSE
+## COSE {#sec-cose-examples}
 
 ### SLH-DSA-SHA2-128s
 
@@ -775,4 +794,4 @@ repository.
 # Acknowledgments
 {:numbered="false"}
 
-We would like to thank Emil Lundberg, John Preuß Mattsson, Filip Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren, Michael P, Mohamed Boucadair, Vijay K. Gurbani, Charles Eckel, and Éric Vyncke for their valuable review feedback and contributions.
+We would like to thank Emil Lundberg, John Preuß Mattsson, Filip Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren, Michael P, Mohamed Boucadair, Vijay K. Gurbani, Charles Eckel, Ketan Talaulikar and Éric Vyncke for their valuable review feedback and contributions.
