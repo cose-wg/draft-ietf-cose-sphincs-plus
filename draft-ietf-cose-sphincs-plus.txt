@@ -220,7 +220,7 @@ Table of Contents
 
    SLH-DSA is expected to be most relevant for deployments that
    specifically need a stateless hash-based digital signature scheme, or
-   that want algorithmic diversity as a fallback to other post-quantum
+   that want algorithmic diversity as a fallback for other post-quantum
    signature schemes.  Firmware signing in embedded systems is often
    cited as a primary use case for this algorithm.  Registration of
    these algorithms does not imply that every general-purpose JOSE or
@@ -389,7 +389,8 @@ Table of Contents
       Section 4.1 of [RFC9110] recommends as the minimum URI length to
       be supported.  Deployments might need to raise these limits on
       every component along the path or convey the JWS in the content of
-      the HTTP message instead.
+      the HTTP message instead, for example by using the QUERY method
+      [RFC10008] for safe and idempotent requests.
 
    *  Systems that store signed objects, such as token stores, audit
       logs, and transparency services, need to account for the increased
@@ -563,8 +564,11 @@ Table of Contents
 
    A key identified by an SLH-DSA algorithm identifier defined in this
    document MUST NOT be used to generate or verify a HashSLH-DSA
-   signature, and vice versa.  The same constraint is described for
-   X.509 deployments in [RFC9909].
+   signature.  Conversely, a key identified for use with HashSLH-DSA,
+   for example by one of the HashSLH-DSA object identifiers defined in
+   [RFC9909], MUST NOT be used with the algorithms registered in this
+   document.  Section 8 of [RFC9909] describes the same constraint for
+   X.509 deployments.
 
    This document does not define or register separate HashSLH-DSA
    algorithm identifiers for JOSE or COSE.  Doing so would require
@@ -666,6 +670,14 @@ Table of Contents
    PK.seed, and the recomputed value is compared with the value in the
    private key.
 
+   When the priv parameter is present, implementations MUST also verify
+   that it has the length specified in Section 4 and that its last 2n
+   bytes, which contain PK.seed || PK.root, are identical to the value
+   of the pub parameter.
+
+   If any of the checks described in this section fails, the key MUST be
+   rejected.
+
 7.4.  Side-Channel Attacks
 
    Implementations of the signing algorithm SHOULD protect the private
@@ -683,16 +695,25 @@ Table of Contents
 
 7.5.  Deterministic and Randomized Signing
 
-   [FIPS-205] permits both deterministic and randomized (hedged)
-   signing.  The choice of mode is implementation-defined; signatures
-   produced under either mode are verifiable with the same public key,
-   and verifiers cannot and need not distinguish them.
+   [FIPS-205] permits both randomized (hedged) and deterministic
+   signing.  The choice affects only the signer.  Signatures produced
+   under either mode are verifiable with the same public key, and
+   verifiers cannot and need not distinguish them.  Verification
+   requires no randomness, so a device that only verifies signatures,
+   for example on firmware updates, does not need a random number
+   generator for this purpose.
 
-   Deterministic signing is simpler and removes a runtime dependency on
-   a random number generator at signing time.  Randomized signing offers
-   improved resistance to fault and side-channel attacks that target the
-   signing operation, at the cost of requiring a high-quality random
-   source on every invocation.
+   The hedged variant is the default in Section 9.2 of [FIPS-205] and
+   SHOULD be used.  It offers improved resistance to fault and side-
+   channel attacks that target the signing operation and requires fresh
+   randomness for every signature.  The deterministic variant does not
+   need randomness at signing time.  It is useful when signatures have
+   to be reproducible, for example for test vectors.
+
+   In line with Section 9.1 of [FIPS-205], a key pair SHOULD be used
+   with only one of the two variants.  Neither the key representation
+   nor the signature indicates the variant, so only the signer can
+   ensure this.
 
 7.6.  Randomness Considerations
 
@@ -890,6 +911,11 @@ Table of Contents
               RFC 8778, DOI 10.17487/RFC8778, April 2020,
               <https://www.rfc-editor.org/rfc/rfc8778>.
 
+   [RFC8792]  Watsen, K., Auerswald, E., Farrel, A., and Q. Wu,
+              "Handling Long Lines in Content of Internet-Drafts and
+              RFCs", RFC 8792, DOI 10.17487/RFC8792, June 2020,
+              <https://www.rfc-editor.org/rfc/rfc8792>.
+
    [RFC8900]  Bonica, R., Baker, F., Huston, G., Hinden, R., Troan, O.,
               and F. Gont, "IP Fragmentation Considered Fragile",
               BCP 230, RFC 8900, DOI 10.17487/RFC8900, September 2020,
@@ -928,6 +954,10 @@ Table of Contents
               Signing and Encryption (COSE) Hash Envelope", RFC 9995,
               DOI 10.17487/RFC9995, July 2026,
               <https://www.rfc-editor.org/rfc/rfc9995>.
+
+   [RFC10008] Reschke, J., Snell, J.M., and M. Bishop, "The HTTP QUERY
+              Method", RFC 10008, DOI 10.17487/RFC10008, June 2026,
+              <https://www.rfc-editor.org/rfc/rfc10008>.
 
    [SLotH]    Saarinen, M.-J., "Accelerating SLH-DSA by Two Orders of
               Magnitude with a Single Hash Unit", Cryptology ePrint
@@ -997,6 +1027,10 @@ Appendix B.  Examples
    vectors are available in the examples/ and testvectors/ directories
    of the repository for this document [TestVectors].
 
+   The signatures were generated with the deterministic variant so that
+   the examples can be reproduced.  Long lines are wrapped as described
+   in [RFC8792].
+
 B.1.  JOSE
 
 B.1.1.  SLH-DSA-SHA2-128s
@@ -1024,6 +1058,204 @@ B.1.1.  SLH-DSA-SHA2-128s
 
           Figure 4: Example SLH-DSA-SHA2-128s Public JSON Web Key
 
+   =============== NOTE: '\' line wrapping per RFC 8792 ================
+
+   eyJhbGciOiJTTEgtRFNBLVNIQTItMTI4cyIsImtpZCI6InNsaC1kc2Etc2hhMi0xMjhz\
+   LWtpZCJ9.ZmFrZQ.\
+   2nQtiOl7qpaB3wpmbQCWL6KupUUaUh4tXhf8VeOI2HmDBDgpz4U_KHlIjc_Z4vVTV-b-\
+   k3eRqN4kfv-vQZPMynk30IitMlRMc_gEpcp0R88P_f6Fa59RRotgsti9-\
+   rHr082eOcIeUfZ8GOtzb5AY6cCSHS8xuGEdPXvk5YAjSJ17xEa5_egrbOf00rk1yNihR\
+   mVFqcDpKM4ZcmTDG6YYLWiY05ijnNODxFKn_vFdQmaM4O6uB2K6USyca3OKPXKGM8i58\
+   S153VKnFeA8xgQWYkv_pSzAzvRi_apIz3xU39hxae0MrPZpSICXsEUJQH5uHkmNMTIEb\
+   QR9OYy4S_a-abRDIY-\
+   AATuyq9fMMXtgyp0vXeUAgrK_3TGqmH1hsRkFg3pIqYTny6TotdGvR0Ri0j20a1LZbPC\
+   7KZtPbl1-T-\
+   mHlTsGZ9SpuNh7z25nWUkYU6w0UYF1EqDYcouZyjzaLzQSKY4KFWvNz1UhY9vZda3l2v\
+   2Ce1b9StpkNEhuaCkNSVLofk7CYUfpOg5apcq8p2mcuBbUrFdhU7kma96UtBsLoPWKsW\
+   yEoT3HIkBBD275wC1IB6eAt7UO0Boe9Xj0791eo4b-\
+   OND5xhZKKA5MyuFKnNEbGq_7IUh3Wd4YYpYCxs1Ytfcp_sOoPcD7n-\
+   Q0E0jghikOLk4WmX3gvoxgLyJe9L61huHi3GLPbCq78MVnQE7DnXJBTB9Tv0v4To4huV\
+   _TfLPZlqYE6Rju1DbnzPimTdDnVQqslmZSj4dBQBNqDHtUB_k7l0DlFH4KK5b7dspoe_\
+   U6ol45JWieNkuw-\
+   U8ByyqoNJMB2aZKbhMbBTe9UFWtKcCAyBXRp_yX2joW83cIdFbOkqBk4WTfWs3fUt2If\
+   _LJB6rcG_F6idyKyvZZHFKd0oeVWP9MNJAb_4Cjs5pGpCjuKsYx7uz1NfVYD8SFYO3yj\
+   7S3w8FhT1pKud_ULy0iz5Pao-\
+   LmeqCq_8NAclEHYQOQ8Px_4Cyfg9Nl0Ky6t_KWechZ4lvk68qaIZ-\
+   XE1Is2_JOvbsXUEzooFhuy10rnY1ocrwdyZ45ihfmuF5ijRgAMiMHe2jC_3sQB9SWsaD\
+   9uIro1I7-zDQSGTqzyBjJGQ-\
+   7B6hvps5P6NqB_5kjfoKu954ngwfofj1O30NSLwvspNronpl-aGlRWXJ8sd_I3t--\
+   qQSsoLPqojUNMxt8vpFuPu_wqz4Z0v47dgtqZZqMAx9Cehi_-AU1LxJ753d5lWf-\
+   eANZfu205fD-C5w1cUKS5ltsFAAWvvS3-RDmMaB_fPGdG78vhRzwFniCcYk7AEp2-\
+   PpXnduWS0OB5RqJt8TKlrRy4MXQ0yrxZ3NK7aIOlxWqlUgek3BWplsBekiTZ3SpY8nYp\
+   f1TSXqZh4EpzgOldZWBa5lWph7yXqKazUrD5OGyCrPary5sToMr2ork89eIJsMFWdIkw\
+   95cB5eCdodJyqBgSnL8OeyxH5CnIYcsyoAKzKH7CEdoJnRw2OMtgAWSj1fdyBMtaMwd5\
+   cvNXcmrCgsnCnjwX20ru1nUUzLyrk3jAjnOyh_JpkyDiUwt1Eoi4oK2au2BxvsmvTPjb\
+   Ec1_6zhNV-\
+   EjukJtfHgqXDu872ND1YVOSqzZfb9Mrod3t2hWrK6_lWpEO3e5ISCpxNBN8aoayZ7frs\
+   E9IxP5qUvp60Xix_TmAXJD3KPhDoO4-\
+   O3HagDorVdHb2HzZEOIvHLNYWlne6BUl4HgXhra626GDzuXjE6PcBZr2G71SsohUjwr6\
+   ICDCnoZ7nFNfZuG7mvYKEbY2tJ32D8dAsEY-\
+   NT2ARtgl25YLwLUNk4yXLGLmdIFzNwomHwZHf86jGLgiNln1n6DPn1EG1E8RsMsCtUbi\
+   2Vy_ZOSmfzXzKuDRpVM49PpuDh9icOorTdE6XAIwcLUNGux9aJz_Sx0nFaq2o-\
+   3p5cpBCPcyqeqcAtkeZRAd8b65JgvWcs-REbqPif9HArYxB6IxOES0hKPmvwDtknx-\
+   XPbb2XIyTHwGu-\
+   e5PoZKzjQLswAn7qUGQYpxlN_4Se12XUQHkD63DCOZgSyVqANINVveBbgbAI_0uuvROs\
+   Hl7L2SW0jB30VWMAWHSvEfm4hnEWzyUfVbthrD3lbGrQQY3JV4nKnaPhP4hR6Ccdhp8s\
+   Pgq0A8__Tz2LAPK7c41cnz4b6K1v927WaiVyzA_RtHtaQjq6xlIQzpVL0tm4b_-\
+   PoUQC3PvZUJte9zBauwwauBOuU7N9gltViHam5YDuKzM82qYlosWnaTy55LS_dz6ePBs\
+   3ichAbaGEgH8mVx_y1cCQYLqmsI8GaA3lV1UsAGLnYvU59bLP6c29L1QyTKLSzOeJ7Vk\
+   gE1NHQ8Q592QVFOx7M1lFi3OvPhoV8kgoNfF1rpHp8pO657kvjQiiZubq0-\
+   asptXgIREt11ZEXJ3RdKVZ12Stqa6kIr3-Rih-\
+   fQ7Jq2KBEqDeIkKWbewSySPrAlNhmSjc_Z-\
+   WooeZuYVaZG_q6U74N8RMwFHW7ZLzgfvPfWI_-\
+   gDjECBeNpFrZt2RB1HRURshmNHkYdyHgDfuohSvwp6JyQKIpYEXW7cPRCHbMajJ70ujM\
+   R2dbJQ5xBPBagUa-\
+   3Ct5WqqvWdGIHAyvgIZpQm7M631E8ktFFYC3ie_rgZl4R0MD3UvlPCBl1pCYT0P4bido\
+   TvixL0UB_SwNxJTJFM4fmHX2qoDwsN9SCMhLxpN4ys-1gwNlvGENOsVXRrx-\
+   ktFwBUtNjxToUPPrfs9Yrmcjtc5r9fk3CAHslDU0ocidkO8wObFZp6khq1F2Vvp9tHe9\
+   D2YzgHMCk3o8aYE19c6ACAcDo8aK4EjM9KrepH9VhZEkUsWdEdUHYcp9js6YMNvgr7lI\
+   zDeEF9wqP2fX4VdLr60snTHth-\
+   WTaUpSd0KY_si6otWG5qoLpQQw7NSKQ7tgf6hPO5KplHZGApVL8DgAnXpXT3vT-\
+   HwsxWALBEb8E7Yk0d1AvJOiC1_EOXGUMQ9Cqep6ZT7HbTC1I_VbhmuMRQx7QUdyZ91-\
+   AS4pQxzyBO_Y7jDDXyn9PGE2krMupzAtkmUPuuWykERxY8-\
+   TPctlA5n4pwzZJdAUL1exjD1sadOZopvrtorFFN_wUMr1uC43NP3mgSFxuf0UvJ0qtMW\
+   ESz57Z4wNFQagER_kQ_6FHDfs48r42cLmkN7ScHejvjY22suX0Wru8CpV0H4x4Tm9YLC\
+   FigWrQYIk-\
+   vtu6X6DhETYKOGK_RWD5lzjjnUqMyo5TWiHKtyA7qDhp7apqM1FFCMFGfwx5W8CB8MH-\
+   tyvBClIcI6i-\
+   PUBTCrGetlHY_31tCzeVDN0gfuflj2xxfTjZpCxWL8YKcJ4JWi0_2klcQ5WQBsnGJ04T\
+   R9DxY40t3a8QNW_3VLIgO1yqAhqPncDawZMgt-hnEBFcD4jAI-\
+   JjQBIZmQB4xf9uKiQO_BbV30zaaOq8JHCCXhP52Ff_Byr_N6smA8kDUfja0f_cR5IeWc\
+   vj5ZELQXvIvlytwDZLgFEvx4zjQ29ccovqHBO2x3LaSYxyp9I8cUgTan_FhXPXYFVWN-\
+   CXcg0AF7G_DToBVRhoQOYLXI0gKCBn4HhT1dxuo5gEvQ6Gb8gZ7AmP53ygal0qkDJ4Py\
+   Jb8GpXteLyvmJ_wIWuXr_aOURDcTnSpOwu_J51M-\
+   tRrb10sTG4mK417CplZ1l0dCiwsyDaXrNaSLGTu8mZVDpgRIHYwaRvdB31mXP9V6KGLK\
+   45vRH7oei_3foG0Fys66_bMgJOvGJMl0XbNzENEy1gPsStDv493clsIw-\
+   MgSjpver7c2P44HNzLOR60vqRHZwk5Yyfcg442DUjsakUqYceg8MraMYL2BB31wgP-\
+   6o5kKlfiU0vUVsFbcKGp-Rsh15Oinx9OdJ1vRsWs2y-\
+   v6RUbS4v7h631ZCXDAJYShaWe2TMEeMDgOyJWpPR36PtJMPCoi50eYSHrGBrb48tboAA\
+   cFbxXrDKbMQ_ohMTO53kkWyIPaf5D6ON14CaQb9w05FQzUaSO8jYgM8PEurGKY2NErgH\
+   NxEVcoM_psyFL49oOhe4sJiJYckWeBEFSLRRSb8Au5K3pN4xQ-\
+   Aw9fQgqDbl0nx2cnO7C6eYoVX2696zSNPSrxt1GICFbyVYxBFewPxv9ON6plCbnP3lFa\
+   9cZO3SXyg51frEXp-Np_V48UGeftWbiqB4xt7juO1JTctSXAIMnuAcg8mpDHC-\
+   6JXZ7FGpwuxRphRykbgZM07hDiij1lV3UmZfF3Hnd6I9p6BGSgFOzpWgZC0aA3bja9nk\
+   G3-5sU8RnpbDyJ6XXL6fpu--9XTDg-kWNWwZWpeAW6ONoqr1ayssWTh9ZDoM-\
+   WslJ9tLY5I58KGfxfebwlbI4GuycOov6Hk9lOtoZh5g_1hpAj-K2Rhbvd--\
+   sHCPbMRpXOVHSxaEYuJZ9fqi6va_3eVmZ8c0FBhny5LtX71LVwKbd5DPUbUMewpsPm6L\
+   YtL_ABlBeegwY9D-XzjiZA0TKSeVG53Aw8n5KC091TDUMXA9BaD-XCOe-\
+   jfCrRGBpHgvzXtncz0C2cB-x7wOUeerrMhunPM6fwAC79O-\
+   l7BEorOo2n5fILBS1ogv42LVSg2UjcBitSm1SdK7VcHFPjkomcawWlnubEsIc0V-\
+   TSbqiscwSB8Uy4Vda9Pm7i9WzhjdsR0piaHIIhaigXZpUOGvqic3sg2dHjXp1k-\
+   dShkyyuHezXCkgQRDC0sq2g2Itv07H5yat4qYrp6y8E3oYgPmAOJVShBD5GqH3BfvVIl\
+   SNezTBsBE_79IHvaJBLodK3xfn4KNh-3_0uh_ChcsMk-3xeFl7du5kBDA02BIIvpQ-\
+   bz_SmZGBBYofyhusvk5CM-\
+   0rIRRl2Dwmr0XYnzolyqmPq4_AnIBP4dUKubgiDKAj6u0fbgFvDl7QPnluZa7lsC-\
+   cCXMvZmUiMufEEVSnyurgZJuMl4nv_lcpR4OQOw9-gpCd4oM3XZrPeLN4iha_-\
+   lvUWXzEawKHCF04S6uSJZZvSyHv3zRHJKeIiMBiLp5rs2N-\
+   rVvmrE0zQDhXzM_nhENy2pVoj7YnDuB9gmYtsQHBBRSNiA6Q-\
+   fqtPRh7nZg7byEQ47pT6QEagi7KX2Vsmsa5gnG5K4fGqu9jVQNb4y5XXOPLFtJ_c9V0j\
+   Yn-\
+   DJEJKX8kPjQ8RZsJ_QalbW8SOE2RQmk4GhEw0QjZz149of0QhjKI2zmRdvkEEIJOj6tP\
+   ukxXwxWLQ4iSf9d5G0XnpA9cn1kWouyaBxYdciZ44uDFM-\
+   MY8vCgNnz3zRG_Tfkw9dm0M-\
+   7UFmi0ctGfyf8sO1HpxgwtULh7PVjp0n9HdAMA5lUb1BBWx7u0sPDGM_fS4oxy3GYI7s\
+   me90IwzQStH3CF29JR4j4M4JKRoXgsQeqbVaxk2hg6sZgcFIVXU9pmi3ekOr5HlFoq5j\
+   R6zZ3EsezmK7S4wAF0tigbJFvFAaVTBJlZPm1WUne6-\
+   idcxbUl5pPsPqFqoQGP7ymXQ8B66Xfas2sd5-gtWpjG5H9iZIexwWMj7EHTXVTVEoj2-\
+   XB6rB9G1SwGLvJWjaEzb7BViJKkXMedyd08KlSxc_osu47c_hf0dfs_XurfFNy3XlE7c\
+   TlIevwCPP4jUNIst1O7neIoPvHZ6okV3TluexAzT-WJngWv_lYaqqLjNniUbmoFYIV-\
+   BzwT2y3SZmQAUNwRnaNCz4PmUomduSFffzKe8E7IIXuITN7qDKyaa_lw051CXGY1uqtU\
+   RoDoVkWzbmTsdpxmWKYEEqanUmQg_tUZ5_sXWTUbs9EWds0_q5gis-\
+   Vbaf4hE1KyI0Hff9PIqnPs0BIlIk9xuouagZaYBAtryYCNnSRbyAzk463Dm2o0zdSWI9\
+   EsQp5clNTuEn9mIA27GX-\
+   0HwBqJzFzDJL7oQBFQNJb2dWiFgkbZS2f2jkzmWNgb7P1Vb_seP9jnQYbVMZIm5eJKAQ\
+   injEIvT5fIzgz04IPHVFeLvQzBG_Ki-\
+   tNwNQUvluDfFD8JUQiUPVAS1KhTG6qRwQe62TwLBXJO7On1H5BML3OuMvgvha3TCT7aR\
+   A3qT8W8LbdZb_Yw317cFqT0dm0CjI_2SfiDiTyc4L7i_b4-\
+   BLsO2bUOA1sGLd5kQfIGJu6tWMKP7z-\
+   I4zF1AZPRAIF0RgF7BxvIHQ6PWa_Y5Yy3x9OwQQyAKtXeK1-\
+   7lyRPneBqcn6dhsx9lDyNvq7hD7YDO80QpqA7WYD265aKNcF_ktKBLBmv_4erkMFM8bW\
+   u5s2tsS9jaOt3r9UpltKZpDSTnVRAsjpVsato6zLZgyHh9qCd-\
+   0SVShGskXdO7vvXaVKIS0slMld5bDLICp7ORiq5tEvzZM270GG6_Ybpztrs4Ef_YwY98\
+   bpBhb7uk91-r3iS3qJXdINiDQv5vntLG61l9E-\
+   oO6z3pRForvMM1NWVmNtE1UPyz1HUdUXZe6hG1ej95KrQvXQYuAMePJUj6CfO1pxBEL3\
+   kL3FgSL5jZ3j-eaj4_eKn-N7_rSVtKmtW-\
+   dv7xLFguel3uBvIOnp6NYADROVDx4AyyaINqZ6PvNMnBlgdrUaWO0rfDf3lX3bdDUPnv\
+   WgpRDRdO9DO8JjDgrGw0dP-CyGiokR12t-vo5TvNLGmEkGv-\
+   bslun8lv9Xne_lPv3wn8BX86fT2nvAtk3ObHy2J1EuEHiA-\
+   Cb2HhmY6tVaJUvncpZc5n2cs4ZmNMcVqKNLU7F1cn_0zh9dcn46tvfadAmz8EN8C70d8\
+   oJiwlrF_Tt9MrogVxcgQggIl6ehEPCRb6O5Nbw2sk8g7w2lJ7DrjUSRTBE3vC-\
+   WTEo4slAwaTvYB-4e0IX-dYGs48YNbl-\
+   gfliD87xshMlIZj0VMFXLZrN05GWihhTnJ3h1Zm887VWxDwJ9UgM6ngriWpd-\
+   66aIGrgazV44p16d9i4VTphjojRv779-\
+   nqLEmgooUq6rrDtmf1Rx9S1aDDmhexxEpzAD5WyoYbF-dMjsB-\
+   jaVJFqI0MD4Xqwo0Cj7W6wmvQchqpDgQwfewE9ImNUizW1PGmW8ME9NYMTT48pbZl-\
+   PaNaPnHKVhtjjUgs-JG9g0B34Ge3umCnIzstLmvdMOFnK-hOqvB8Nd-u-\
+   QlESv8F7iZy1pk4TyhBLd9C1heXsnI320sbWPEeZBTjIeAxjm8HL7Cors72g9DxgS5de\
+   UZ-GEO1NBF5EYOC-\
+   fC8Yk1pPMDKg8AAg9PgATfcTYaz9rhd7SJ5UxA6Pn38ARwbiL_4usFbvYAaB2JxeVejB\
+   BEhw7wcWVfoibb_P8nYZmro1LEVB5f51lWgsoFtekUOywJ_0-1xTxFJ-\
+   VkgvGnR3pRoreOiejOwpUdWUW0bIrABKVpCzRNmLCOExsPa1Hj9uWsN46it5X8o_CEH4\
+   kjGYrT_EL84U02WLwAkUVsngsG3KwKdmJhLoDpuCGb16KFylH1LlAHgyq1azNBo-\
+   6MxCS8aEv3j8zd1nH6LxwRUzSxVeMsG2jdjcsB37Q4KK9g3zZeKcz1y4mnAV8ZlO-\
+   sn6t5qkZN3x636NsIsBBToKu7mGsLZalfhLHkefBjxTmLO7AAyg8q-\
+   pOCDwzWjfsQx97davSXocZtDjL_qc6_3IAHSUUj5qZUxcwSgX3Z64LvyHw7FgTQQO1fk\
+   HoJDPaZUHnV3DKRHCrzDgA2-\
+   g87Xr7fdRGnVzXyXqLvI6ER5xbi_hWWd3t0KpDYZPbKIwXm2H3EqNcGN9TxZh6dwgnyX\
+   X0Dfe6DtFKvkxsmonvhn5c0XH7T0VJg2hA5xvYJ_a1GXS4cSyKS7omDM8ACnBoEsCkvR\
+   WxQV0ocZfmAsFqHX8593IhGUIIOa0BZS085pam6x2wcccZsZsuE4Qfo5DyO8PWRjEukR\
+   4AwHNlmZF6ETao5PPoImoAgQj0BJYWOZR8JBftYDkcIqSraAK4uPyeqx2Sd9dz8frKsf\
+   yDLqHsqBaST5eQaJ_OEcbzug_QWzvsrSM_ZvADRskdRJuSmc6gbKDSZDGrNEfP4hPWbd\
+   Om8RasKWPyYdR_rxHVyrHYuA4gJvvwLtp_1u5J60mE6-9o09quj9Q-\
+   I3YvJ96OS2YyTEamO82yX80dI6urq-iQVe7ADGoyZRD-\
+   NJH6kpTQTD1Xrs4r4TxU7L7t8vhp7Wvps_AyeFxUfyV0XUfNBL6ZEQ85-4-FIO8poQAi\
+   -\
+   MWkEKYeC3FlVIbvjvJgy_EOJh37ApHbqtoZEhAig7a4ODJ1qHVm7VMLqIyZyefRz0hps\
+   hx4Dgmh8lCQBx_YZjiZPzj0MZfuMASQj8cHoAtxbQah4esq3FBs_Hxdwn-\
+   SxQaYp3Yzl4LBXpAw0RT117tHeo0dbzBYEBdvyMbhBLOZf5GB9HQ5zYzUc9IqNJNtzCf\
+   7UQMjnGAWW9N3SuPr1iFiovIkhaA0R1UOi8BhxvIbCf5Z1sGpUfRNArlCDPlkeYNI8p7\
+   mbSyo229NK3OHCfUWj-\
+   yaZ_cc2_whbxAvMsvUdF9LzlyeROVJ6oIflSbEhS7OtQCGMWJ5sKaSV69YizhL-\
+   P2mIGanKz_Puz98gLKIqjus3A8ky9K0dJmt1IKDWx7bx-\
+   bbPVF0czU0rUc5yyK3BpxA5zo_A5IBB4dW7WcgOn3n35VI9scMwsD6js7MeJ5XikN7vA\
+   IM3s0Ec9Jl9odldz9Ssf569qe0uU8KDNdF7Ttz2M3z_mnCDEBH9e2IEZQ4mdpcnns29-\
+   NHR1oI58TOIUkOK_fg-\
+   B8BU_D80pl9QqpGtNzDf3TLBcxu53ERvBo88HxFVACOCWJAcI23eByqFfIMmQBJv11Uc\
+   039CAsGR_AV7CrnfuWWFtEE8Mys9z8j1xL7rQMNFpfTP92zA7VrEFV7AoFNCCMhV7gCl\
+   UQdhahlfrfx_4QUOJFdVVENT1GqN23CZweZW6d-\
+   W2Dywhm9MTRA0o7OlU1kXaX2X3hrcVeHvqE3CNIqWsV7PNOK4rjem_sPUJ0zLEvFSx3J\
+   kMtb-woK6uWy-q5D06ekOe5Vqo_Nuh5DbBCLqHXD3Wlo5ZmyYo-\
+   nkdEcNBzvJebX0KFdOWWoMVw_a4PSxtgbiqqqAzCJ3uX5k6DQxBgtxLCqZuUqf1UiskM\
+   z5rbAYG-\
+   9Guvp3np9mSObRDA8PoOo1ZCzKxueYBRO0WdFX5HspPDoniPorgQcHy2C0XLgRWi6-\
+   3Kw3nypS-ISDbQLQbBjGMl-jzaez73CMAjIg_r3OemROVo8TcAq-ruN4sAAp-\
+   lOmD9nadkqQsInLzjuE9fygxtInhOLx6X-qkr7F-\
+   H3eLoX9DG4_ccUolviEBQSl3AZO4ofwbIRdx02lEfjXMeOUirmfUnwvhpG_jpXu-\
+   diwNhyDbjmGRp2skgcxj1dHvXpN760tODaBA3spVOodBPILqAY5-\
+   ZVzqlBRqtEDdYIFxnKIc06yhJRKOF9VGv3N7VZyHT9_98o7fSSDIvwgm1upsiyw-\
+   7Yzza4ieMWjERZbGAZLlQW9R5QTmrPKY7iFMWgsG_NdxhjBdmEl3l5PyWBKi0pok9Bjn\
+   xPWvsawJUXcdVdV4VfloIozseizW2XmYRvHOVnkEN-\
+   z8pOkBVwU_esdD_Kw8ij05Rw6RY2iBx_FaMmp-\
+   0CauZWv03FdIf6o4wRI96krtgSaPHvMkbptuoK-WEAsaN9y81RZYMcIUK70TMleZ2-\
+   1CIL5V5ON437eMoA6RauZq9_wSQzyzQQjHwzEFgVQWVsp0hM4OplFiHSNtnJ5aLFrZ-\
+   1vKqcK4f4fzhMLzKRXVKCqEDPCUKgmhTlFiPRhEoTIiXGou3yiYsENa0AB2-vJ4418u_\
+   -\
+   texcZL5no7FF6xiZrRVh05eqyIlEQXY9WrRWotUJMbBd81jO6MiE1uweVhHrvp1el_Zy\
+   098NSaD9GslSHMOoaQ1pqbna9dFp1lB-\
+   veqxW10HseGt3EEe453EIMUNaKRo5yudKuqNn5BZgu0Yx5Si9ZP3Ipd22fQUzJZrbnsT\
+   8Ey24BH1_i7M8xP_MuHWRtw00T0gSFq7iL-\
+   OXYKPGlb0AY5VKmmcTVACDooOwx8SCmTNo5lV4zPGKhTRYFq0cSlmUF_iWWv2hRfhOjp\
+   of3sCCCDMdNSz_IyM0BAu-\
+   WPYhyd1alTMZmc3xz97IECrs7mpF0NNpnmbLbCcI9SCKQyf_KnI4Fbw6ZyPW7-\
+   JYnXD3HrtpoOr7efvHfrQc520bubheKv00R_22GkRKndrfoq6pHc_YAHnwUyhNdZFrgx\
+   fKo8fxt6SQjpcynFUoCC454juR2FqMOYXLjyMPFEy2b5Yd0t_6BbiZTfhEu0msEe_hSq\
+   TDbvEvMT2g3Z5GxQDgDwSkgdxRhksI1CrflFy_y9j3eOQPWF7hJxJa6sO74ovVIAtTqj\
+   fOfDnhXZ4BmLcTyxihJiUIAhgRKalJsmULdgJBXAQG_3mY9I7w5ypiJcMv3lVkSiFgom\
+   OAkjfNilcOv5Ntob3w9khkQulpg6ynB4hZ2G06t08TvoqDO7w21ksGXiZqNb2jMX0Q6-\
+                                     jXwNnP4ZKPhlw3iDoBTwhtV0z8FguMgGckQ
+
+                  Figure 5: Example SLH-DSA-SHA2-128s JWS
+
 B.1.2.  SLH-DSA-SHAKE-128s
 
    =============== NOTE: '\' line wrapping per RFC 8792 ================
@@ -1038,7 +1270,7 @@ B.1.2.  SLH-DSA-SHAKE-128s
      "pub": "8xZ2yPTqmi2jGnrys5dViQ695jplAfXxYPeK6ty3JLo"
    }
 
-         Figure 5: Example SLH-DSA-SHAKE-128s Private JSON Web Key
+         Figure 6: Example SLH-DSA-SHAKE-128s Private JSON Web Key
 
    {
      "alg": "SLH-DSA-SHAKE-128s",
@@ -1047,7 +1279,210 @@ B.1.2.  SLH-DSA-SHAKE-128s
      "pub": "8xZ2yPTqmi2jGnrys5dViQ695jplAfXxYPeK6ty3JLo"
    }
 
-          Figure 6: Example SLH-DSA-SHAKE-128s Public JSON Web Key
+          Figure 7: Example SLH-DSA-SHAKE-128s Public JSON Web Key
+
+   =============== NOTE: '\' line wrapping per RFC 8792 ================
+
+   eyJhbGciOiJTTEgtRFNBLVNIQUtFLTEyOHMiLCJraWQiOiJzbGgtZHNhLXNoYWtlLTEy\
+   OHMta2lkIn0.ZmFrZQ.\
+   JuCZpkkQLfhCRFuDEMi50g6uxZbF6ehg8j_hBHZZAAsvLlnyM0SttWhmmgJesCJhNYSE\
+   ViLa0QLqhbpWO8gFeM2V-\
+   lvFkmY1DHyCOYUP3HAPfBsIJ7DYmiNkJMrWjBAPfWQyhG8SKe1wn_ik2CxbpDZRAazmL\
+   Tj1kogHOfQqixB9fGCuKyaVuFo04YCp3j6rQhQsZJWa7rx7V44aCIWMUq3T20svl52b-\
+   Pumju8quU2zSlk5cxynYdtJku3hBsCyrGNw71AHixXE9v1br18JLlyOjGFY0yNtw1U_5\
+   pmCOdt8sCzvXBEmXuiRaPTT3PXrPrzaFl-\
+   OzN1IhEjzubWs7hISOdHOXUfNRz2ct14ntdJUSp5vQmAeoWoA34FwimVTGTtlbCC7Wt5\
+   tIbAdPHTC7CKp0HcnSNtsDob5w_Ly4LdTHdysb7F-\
+   Arc10FnoedBlym1rDHOjt2FXi1bVsYqrxdqQRouoMn4Y2kNBmIvT3gNMTaCPxJ-\
+   fYktrb6VwUyi0b6L4V0aDPeOmS8h8S4JpZYjw37YSbr4jRRlQ-\
+   _Ad5xyh7JacZM7n7L1a6hn_Y_VyLusHoUkPf4iYeiRCNLLY35fv6RXFFtO3foS4_GdIK\
+   zk4HaOtgiJGvJ3UhSH8fdLfXppPeCqVwHWPHG0qvsFF0zyQb8BihbcYmezydE-\
+   EWhS0GAd-y_MKDiziVZJ9tY_Ib4Errp8R_qfLV5rHEVw17_cQO4z7fP6BtuBxvRwmZo-\
+   htAXWFWPbiB6TkSST5mAZPpPFAxOLtLSHhXLjN8kjCIg4vooNy6ayjLBEOOhKJqDnZN_\
+   kUmu-2F0RndWxFX2h0Crihzv5FwBLWcIgfvm8NmW1nMPLZKoglNqSG11UbtpFjFGhF49\
+   -\
+   C2ydwXNf5jLM27wUSwYpSb4XKXXr3LItRUCK1b4cMFpXNAoVjOdgaBSSRal9ycPPOOfo\
+   JzA7u3KcWihV3ZQ45UY2Ur8FkY5Uu2-\
+   fMsjy9EKG4uOwltAOZLxKGlUocl_38kjipo1o_RgEKcebL0P6xjHBycknNEEkH1Ofgqd\
+   ghD4rHlKja6Q0vDGmid6X_JvAN24RSi9XYHQkLR10YYqNsfGPD_J55lzbRfrw3FdRh3n\
+   OVgq7Y-TF2NJGWv-F-3QJ9H-\
+   NIzr6cHtCdKZ6UnSl1x3XKsEFbjYLMyFA0sZj147ydWFHAp9c_-\
+   6dgOTNlJQIKwl66HP2qiFxvsXIiPZ0BAar81L7ahU2thAp7UNYkIIDEu8wIUwv0YIqR1\
+   d2lAAfcPoyUxo24OrKhqhBHkrOwxWRLm8bo7cc9fHSNW3XXLnS19P99SO4FHvQYd0ppN\
+   BvpWhLlCWJwq3djFw0i1p-gQkcWlSOoXEMfBZyvDT-mDOd1XbPtM-\
+   DrTIfyIQ8YSK775Mf2FtQgJQvdnDD7UHPCVTx3Ej02Kp56BU9zXBf7hzS-6B54tk-\
+   jEy9AU0bLyWVN2gkSPpfvAMnZflVPoZW3xPtWl4OEQtHzkoKEY_484I_vlVDp5qC1VNh\
+   yJQIqoxg_xRpXM3sI_oIq8z1FotXLbGO9-\
+   Q2gPpCVH0eqCVHY1X9VfFne1evXWKT9RYnIgMA-\
+   gfJWYmwYgHX6eG9bgFAuaVi8U0NuQ8PbG2Aa77rp32gwzpbqcSY86YGQ9R2tM6mA_5hH\
+   y-OX4bAMaaX98xStji_fysJA-\
+   35mHxjifrdpMYj_uEu25cPWGpTIGoEgA5n1U10HJyb1Qs7egtgGnqBPalBiYgDODr5P0\
+   BKs3VHEg8Uo7CbtXRab7kfKbZaRYuwupMsO_UBY0CojHJRgcsWfyiksAhMqbFpWfSoXJ\
+   46BhJIuXanwTrQWvAhZWDq9c4I22l3_2WfPZASv9Rvt-\
+   c7o0gNkvhk6_509NQFjXSCpkdUkwd3zZkdog1zgLjF1fqo2ozlqdhxvdR5aLqzfgDKKn\
+   4zJWE3LB-\
+   pnFM8XYnu850lrKyhMCihhD3PU1Hu25ogI_ccrVP3ncTlhxryt73WJ_MvMgl6s7bsRQo\
+   4vaREg0avgFZX70dF7h7yzumnbhETn8IgI2ZNa_f7hl0e21puSPWcE5sQlaFvuphj3vS\
+   l4q56BecaLIx8ZMluoixa1pYSD6LQTn8sCw6O8Ao25zDb_srl-\
+   IOEP1Q5avG5WMLf77_0sZMpV9LXH8tVLepBeMrGITnhK68Qziq5Owi24c8qP_S2QJZ6t\
+   XHzf__K24YJcL-qpzaIYw8w12hpq2ANkRBVMm9RmXpvYh9jRLa-\
+   wsiZTwaf2bSxPGPSQr_nqvCbLpskkmZGzfcJFvAjvutnEqIR6-\
+   K_G6Na5G5fpSlQqi0LP7lKSWvS9pHAnUOPXECuUysfR4jGVi31bjFdznZDldaluU_OQ9\
+   MO8Rt2KMawjwPf7Iz9iz9NmttSwJBmFt82qlV6YferL-FQDJUjv0-\
+   k4MZVVbS_IOShPFYG0ggXsDwgQGdTnX_gTj4Adh-iMZO5bgUyNriAYnt-\
+   sXRJgK8UGd1fwZ-\
+   R4uuj95p_8Hh4sBr1SjfNM5xvtBVcOSIRQlcVGsUfmnD2EbgHaOru5X6Ov7LzT0jTgTA\
+   KESFk1frv3aSSAvnt00wkRTfmtVr7DH_wI2DVHtSTSc-\
+   CMTbTmw24HFknKM2UDNeixgVe6FqouWSgNOFTpEs6M5xwe-\
+   PaQ6KVwfB9cPVYLqO_0PofWMoL6tGr7UcP5syRBMuHZ5ZxlFsxPf4Nndbu4PjN4ETYTr\
+   NpE00uWoNyf8XRHvMio5PrnyF2dPpGgImhvY_2Wc0kZo92KzfN5YDnDsey_3ePwjoBJD\
+   SPSjgLdvtP-\
+   8jGJEvVTmJiDYwP9aZiw7CVbFn3hMHwcFRbdZ56QUE4FSv5PjdYBlIqJ5u1Xbx1xCkUJ\
+   BP9eT78B_UkJVfuauoaEaWlMmJyr-OGEZvWexiWCWCNV_v33VdqXmAkt-\
+   chNueWyCyBdaW6Wyl-\
+   1J_Bf8FQZHZXDviAIkv5jW4qnX5NmBgXkNd9DqDxl5Pya621z79iD8UNzoGaKZd2-\
+   4QIFlW1Zy9QFyYI-\
+   VRU6Kxx8tLxBhsf0059zZOH9gkCy6EHebS5Ezj50Gpzel_Ht9rVMgUPADY_I4emtoULZ\
+   hDRco4N3E_m9KK8aUfbti-\
+   eyCQXHOe0_HHgOb5rO8tXlehqz74tcG4khmm7QbpFtQteZ2biFEPI6GEVwHYtBLWDjqh\
+   ZeNAdXHkWLCmTXEA6vxn2VYY9xOU4_4lpTEDNHY0TkikieCtxOwIgs3juBz6TLJYCQ1Q\
+   JIGoPau16L0F6gIKJaq-\
+   emohFMMzaVrEyKsrGaF7wTrujmdOHZGw7ywjmeJvWeknfu34z8zl2zaaLENDANkjtqrd\
+   SCGwY_DK5b1siEFq8-F6v-\
+   dxWnKhMQccspuKLPVHhfMS8Oqd_x_4iIflKCi92wkq3IK45knnhBcSbIYCbSNPC1cYkI\
+   3sXOy6XNGa-\
+   ivY85FUGi5e_EJByxNqOy1RnukxgmE0BxuZLPYisKerDkBAgjJl52KRTepnwsTcwrj9k\
+   Rvc1Qp3Zn8-RzyY_WI0U8MZ-\
+   dQAVQpf3MoWEIrIFy5n7TpwZgZL2tA1AGTygpr6JbuYfeqnmfkPPu_Hl-\
+   49GT58entvgHp4SdNaZ0PdfWBnhxVltsK9Md44g6V6CeJsSNMRkNdFpxVk_FLwhsEXJ-\
+   yjUAHls0qaliGsvTPm6T7nA-4cLICWqBJCDFyKjXAZdqsWWyFQ7Md6NaIZmxsbH59-\
+   Inyl1NTwb8b8r5fhQ_VDesuOssI3a5HQuFY-ZjXZoDOGt-tHUe8eessjsP-\
+   NuaUvrCwv0HZcsJsXxQhEaByglxxw2je0mqCwBoHrRFdYroF-\
+   W4x11BFnfo2_XMxI3UjH5g5rbvZCzgKknyRPgNbGiefJSd-g8Fsgct-\
+   B6I_O6tFWNwO4OtUkIAoCtpxFOi00hV2txuuhFDRcJ7HrdG_w7EXT_WsjuoRd3Khg5nq\
+   LK0i7Nl1jnEbNg0uCO2BGnEw88R1drzYUY3f4agjAr1kGTTTE5JG7d387VZ2iqvN9RDR\
+   0vuLTUhdl-ehuvAf1Pj-RSV7g6uuem-\
+   vcJKhm_3kVKZuyadPgu665jTHRcIkgrerpiY5guWbWEi9gnl6W5vNdGj5tlV4xsI8u8P\
+   ouuo_my3WNiP_33L0NanZvitwDmhw_HjYcUcdIo_Bl7FX5Y28ntg2voDdVS_QstrPru9\
+   gWIGvwHO8J928ifoqm4pBylP8eB8IEk4FvutvgiP73k8ALoMSw9r_901aLrjyCi3_cjI\
+   8fvSTjmI5e71-\
+   6gCuM6KpesdEtUu2ZDZjGl6YznBdbfS4nHWNfwRis2Ug6IY5frLwKyAYnuDg1UMZ8LAT\
+   lF5Q5n_C_kspZRqGHbW2qrK4sN7vezZKesPv17gpyjiBdAFuFnHy4qW-\
+   TV_xhGQSCdUao5HFhxNQU1TPbr3jorBvfQ9gAqjNkWeuCgoK_6FyKVyuqICZHLcXPl8F\
+   q_ANZG9bU70mhaWCAgiEo_2vqwK_9s9zXvarUyiPqhZM_4SJCS5QsX43mQasOaCS2zOI\
+   tZN315qq_FyvkjqK-X6CNvph6-\
+   oa7T22iUj4fkq6YrTeOzMXZNBNfE66up_Kzbj3mF_VF85JshygUsvJ1iV2ScISZs_MOc\
+   k7DkT13SjHeg6FnaLIO8xHPUBBDnJ0gxvz64Bl0jlrzHbpQMg0s-\
+   rAWw0y1R4Gq_gE9Ql-9VzVwocgSteHU1V-xv_DH5sfM-\
+   kgnQsP_DaKuKhFBXw1JJ2vW3Xl_1CGuLFvuIXXP-\
+   MsJt2zWeej1lOBSnZQ1Ap9xYYDakA8AmVSNT13SqdnAY-ld8qn63d9-bmSF8m6GWLd6-\
+   AjzmFiBum-ezUPwA4geynS2kBCrbc7Dq9IrTjcP0JS6DEm4Pa-\
+   oaBi48pcv6OLWpCO2XmxWWsekobAX4cFHJEmVRwZ6Vas7hmheLS-Z1hV-\
+   bH8UgtQP_5lXpDDzytlVBEFqL2ScLKUTZEZDZfKiUrBvHWBbovA5dtAs42AJSjnZNkhk\
+   NGE3bYcN0LvBvlUbNcJ06-\
+   Hxs3m_g6Q23Pb905CHvBEqfqMo1rDb5VwIXV6hPAftDzfZjmuf38XiuwkU6dWTx5URTF\
+   AMXo2oUNlrA9rqJP9aDv2TGMW5cNv54ht5K69jyF9qrGgi3Cyz8xAhb1Mj-\
+   L7_G8j_oW7_jvLwBcLYMYzAtQhSETDZ2Ypx2SRBDF4ezCpYx4mtUkfwna5-\
+   eoESNE_zBD3Avrrwp8ECPvPl5lL9T6XpvE72vFwj0ecndKVYNcJGTWMMNRe-\
+   z8bou8tOJMsYudHVuwr1z09B42SdUMZR42JIBXBZS_cuF8AGw9KsDnBthVdA1OQHHun_\
+   ITOc8DRKk4SDZoUfk-b9TWjoLkCCPsca0PI5NGSnil2haP-\
+   wLXmRuMm1KQduXjSP92GUWTGXDdTCNha2sI7n4hMDK0JKtGBhdcX05ib_45sm4oHw--\
+   Wp7xVqHQ6qnp7XVcKqHEM7QT9SsvuRtWlwyuobZqnmRkZRpcKAKh2dBBSJxMjm7I1OTv\
+   08AIEd1utcuSrEUPJx1kpufKktfSUocJz9Tb5t_8NxdWYzwlQl_beRrjHS_EcfEtEcxR\
+   oLqTys-\
+   WeDQ2QiAPyF89nho9yMR9A2CyyA1H1l8vJbNepkKG_GWYd_X5osQjSI5CdF3V_MN6Nrp\
+   SFBeSiaOcwWSN9u2NGGPT5EDI8gurDCZS1SkSRrKQlDQnChS4yBZnHqPiErgyoLjOjjR\
+   8tbPO5mT_LPlWnojH2XANLPRgTLGyN9rmEpygbBSgYWSC3NZ7hCjsJOlTJvvS8o-\
+   PtpZsl6XocUO-RKgrHFAu-rlYRz71kf9cKk-_A7lyoXSeElB-\
+   eOAkyr_mRFuakYNnUy31blDEYsGFOxDN2NGedMxz2uGhgahYvcgznkgv6UGMXsUwGsEZ\
+   wIrU2b4ySgZr7hy508an6__BNTS2GyB_cTaHQ1SCaqiNpHcLkQ-\
+   MLLUr8RrTIXo3FyAaeYsnaX5r7Ve5v8MR0ZQph6lZRaXn03GHEXTcqMTUcHSbrKfHnTq\
+   FaaWtbutRGjv71SGQpuqdPmQcWLg32SPF2d2sS6VVMikG1A34w8iHcMdPSlb1wVuh1Eo\
+   -UFxJjWWYRvE-\
+   OJPilHutdO0X5V2ky3t7b2_IeakWDwgP0j3H3A77n516nfER09MRYb4W5T__j2qKxlSu\
+   2MCczI9h6zE65Dv7pN5Kc0F8qeiiNM7cogdu5lwf7AD2PSKIV179mkpoqlx9v8pyrT04\
+   7hiX4kSfuJV7nwThdVZaplI03KqVRcY8h50VsGxSGUkYsrBwRDNnTQ-\
+   28F0gRA1bENvu9vu-qx8t-eg5oVA1yg-OhXbpn3Otmz5G003iD1ubl6ZhJycr-\
+   cSDvUmecP0g35P6gLFNExHLi80u8O_MGXXSGsHINwtqlft5gIrvXFDI2NGOokZpTMHua\
+   VcqsboLnDVUzZ6oNdPHWvO33AxV5Z0fz7bn_NOY49h3g7zYC4s71w4KYfH89ssKeyNzT\
+   StwmdRFg3SMoAeH_CK2UMZIVgng6OiXHN_EAlVxQAioBP5mKVtHzDHSlP1tG6Wxfz4eF\
+   zgOym_N3joqVopJRlcD3uz5vhLcrylF_J6D3s0Y8Sk9qYeq8hRTyVumJMktxi4A2y318\
+   q7B4HN8rBygrzA7f6yAhopHrjF6i7UH6187eOqfRk8FudimY4_jtdP4DmBcL0FjuVuU_\
+   uesPoNKyp4fOzr63o47SOpKK7CpitkY5qREc5Ad7osUBirgm2PwQBUDBddA6q1Hu6or-\
+   KeFE0uzzM2pAWu2hecvsgbvcJol6ZBmPA46eH8ctZcwXE5AE-\
+   5aWSUzKmjKBsHFXm7jITeXy4ffsnwghB8dQk9SKEjOZ_9MdoongVchEenWYxEUbCzt8-\
+   kav1U7ZAlI0yIbEmuQKLcT85O00YnclgcnMK6M7dwp8XEMvVukuRAWYBhxDCrSVeJIKk\
+   x0svCLdRsQt-AKTWjbXT0O_L2-OB1MN441VUfUaKXwV4b5Sbj8W7x6A-\
+   dGthpkEmaT7NVG1hc82UrDf5LhVw9AsC_wp-fXbyfY-IZ-\
+   8faAGWBZIaMCKoXPo7Maxzi1weSYu4w9NwNtOuGm-RWC8fPJ2BZsPBUvCbvYgpCsl7w-\
+   X-\
+   5elT5q01VwF654_2XHvpdRyf_jkRa7ZFb3mmsR1q1XDEJjNmxWFKxbNw65Oft83EcSel\
+   E-VBM7kvudDRQ90n119oN-BRjCHawg6weDwFv-\
+   _h2UL4Lw72ZQ3LDMh5EMVJx1uUaLF4XOg8f-qysxwEVS4THrhJGOoYsQtQd9-\
+   iS3Rvw39JzM-bl9Jc8Cs5yrDDk_sJXcTMW-6XBJe-\
+   x2ZueToGf1YGJvf7Ua94luPZzM2Wo6T6tFSXGxXuMaFjLzBPNSQD6cm-\
+   H_9OrFvkLOA5hq1cwpsnr905w0hQIqbDGq1Jbol7__re-lBUJW38nB-\
+   ZVP6cKdp6gFsAM8yQcA5heTG7edB2N1IY1eILuaApJffkbsU2KYC759hAm_4LAOX2L9W\
+   5SbBgoMDkpJUJaggxgDK8-\
+   CCbhc4UxQRrfTEYP_JS7i3yovZDqFKZ3_YPvx_bZadinyRnCjmZ1ey1w4iq3jaKv-\
+   pDuT4JYU6a9JQ77Ml6LHIcgHjNt0E2W043Ofk8VjovR11Gonz-2dr-\
+   aTUMctdX0fQHtUTOEm0J-\
+   nuB9Orp0vcpTPlsDW1dXlXXnTQobDfmaDRpC4IQRzDnkj6y21xxuYgoLoDnBuRK5q7o1\
+   9kUBhIC3dsbwqPvLUZi68wFirCwDkWCKRoZtytEsw08s3_SU5AIIxk2ZIGipxxO057aL\
+   5q4rgyCej7SvOhai0DWJVr3MkIQmzVp9xTTQONmfnwVLKB2B1AHp0wU8-\
+   vXoXGraZqGA4xQ_Pe_6PHb6fAqgin88NvltZp8CH9fmE1OvLl-\
+   87yU1jrPhA_8ORGnh_GF0gb_69xCQzSs3I2IzDL3sW0bRvNzqNy82OPobHkMaPGNlle3\
+   6Lw3Qtgy4fsnNYChXJcfWiDpePWUFN-i1H71uHn-J84_zsv3tXtx3tC-\
+   JnfXcZQ2FzdOs_XisDhQ6mQBMqqiuVS9JSDTl338-\
+   0iwSmM7tBC23uubVSWA3uENhGDi47Q5vSoGBk3cq5m5ZSuq3BvLrUYmgDJrakx9CMnZj\
+   Nc-\
+   k3xdSAS24BMIuBrRwyok2BQLSsg0WsNA2KGutTt1m4r0ooh9TKfVLhfRFbADk_4gcXbk\
+   PlK89loW7uPdHBwxHcSZvlKsxHY5e7bppNOdnkKFH7_bOr4WZ2ekDuEolzZTHasTdKm4\
+   TZQkmk-4zyms6MKFlJ4ehoqp-\
+   w8cSY62MOnaAFmdl4hR26vLeV4NxkWbVWSg1hmCh3Yhy6uT1A2jVpZUkh1iBfrYbbK81\
+   Io_yBfC8oJYKNTUCWhzpouL579jQ4gS6O5q1F8T6UQQJSRmgvPV11_zZZIMDnnDt4HJd\
+   jm9n3G5MxUgUjNt2RaBuraXO3pKxxzQSjTIPW6zBZyAcY8BqVe4Mv8tfme1jZ5hRKnAz\
+   0CJ54AD0saUyMpHzL2M7rpPHkkI5v1sKQv6D0meMub0iB5QPQj12THEP5ylxGOR4XvoI\
+   a2ufYFqDREPWfiCYoL043uUa5zfYHlsdLX3J5WOdpXHOmamUFV6JRmK_xAEiWzzYjbfn\
+   N_pFTn831it08Pc6b0oL872uQ7v7ry9wsJdxgD72IKxGkdft4wYVyJ8SrjdId5ovChZa\
+   3yt4Hw83I0J2PJM5n_tM2XWOempcqRWsFz-\
+   WjsHL6tg5dFoHfnsm5D0DnRWATJh7qh7jQRpkt5eYr2HQCAW3Ky12rCN-\
+   ijLuOCIeHusRBHD1V69AOHKgBj2Ttt7IcYbbDuTp4AM2cfXa2hIADlUp0f5hxzB8C1Sl\
+   Lo-OiU05Ykh2pJhCIq0F8flso7trU8-\
+   zyIhV4VLsgd2_BsCm0MBwVhfWpwrot5Bq_yfcxulb1c4t7WN7Y5ySztK_sY4GjeooR2a\
+   KLHg6kes6F043kZzXNCQKDKEXEtXhv-\
+   MZv_flHJI6D0srqz9Yh_tjIHUTtHRJeVGRhDziURJ8FGbbfhGhwGBRRF-\
+   35k2JHkEGv2iTgV2jCMyLoMqtwqMqYSbUhWsP-\
+   jzSpTtmJFhaUP2Ptjsl1gN2X54w_0T9pIh7RsS8w0Rjk3xaI6Ta6MVbJkEdUoFPX2YaT\
+   Frn37rmldRtIYk4ML7iHeJVXzg3qP0k_clqf5c29ODc4WN-O-\
+   cV8is2fTjNvpcvNMj5Ll_PAvEz2ytmBaMH3OJC3D3SHyS4NotdXBQNO9c6ubMxgLJ6QN\
+   feBiU1MCQvChR1QukHYo1CMdGxxwj2XQ_anhnTcv73532O0fZiuVilx4XeSfABo3pDzY\
+   X5UEKoAFZ3-\
+   tYo5hs7jfuEFpG1igdFidFmrejQN8T9t4zK99r3zfx0vcKAnFc6WEjJpb3qejYG8UnD3\
+   KJFIStPp_cOI8Ch-\
+   ySwl76AhAKu6FAr9auI653JSNrLP8ugeEYTfeJUEXzd_1YrGUueABW1sf7l3wKF96lgC\
+   RKqqm0Zd6BSp3noYZzxsDh3N4VA6x994mp-\
+   35HngQqKTqnvERXp53tQqIyYVkUfu7raFDjuItUowp6ySLH7uP9zHM4yLWbo5p9kpU_J\
+   avNrA-\
+   u0oH43NgT4argQi9UBvDKOtBETILU5mKzOePDWfwqYGFnQm613v6XZLiNwXTew2kXWlt\
+   GnBcreRMgKUNj-ZY6iW6TnRGHKHC0cOXNe8XyJ0BD33SZKQVPZH0h-SbVuv1f4e4z-\
+   qs_mGaIJOK-nNq7jBIG4NybCadlXBoRxTtTaLBMKqpg_JmetLZCX3B-BKtKR-\
+   mlTjuXW9T5TN0a684L9DQYUyrEfrs8YFy2HN21KyrwF23zBb4hLY5zcEONDpEXAZxgUx\
+   qZhm2s5QvrzCCzefd_CUlAeWXA4DDKJV4AyFAlnG6fr1koX4P4EXUCyaSsGsEAuMWmT1\
+   9eumBtorqyyMlR5-\
+   sdbVAjK8zvFFbnoHRp4TGLujl0wn6N0Yqce6aGOldKqKPP_0vjRXI79EU__1MxvTwi2T\
+   dUh3M4A8Atur-\
+   f7bQIWzK4SpboqCa9tlWftkTsXM9WdWjbbNgYqcmXxmvcXhDvNoqaYxmSnC-\
+   59fHK_3oLMRUAKTTAyRvBtqHHU3Cu5Bsi-\
+   GFNVo91sDcYFFWxD7T1i8E3i49gnLvAsYuy0Diu0oOAsDDPsn17UDZfn-ErxyE4gxjZ7\
+   -\
+   xh2qn9xgVAwJ8J3ipPuORjAb4ocU3fBQGklJ7_oTuew3VpplHbPrzQxwEKHRUhT_VW_0\
+   AFjg--JIYLskVQ51pscb8DvqGXBXo6J3_S2sp714biJI_A7fMnXL1UW4n-\
+   CcJN5PD6wNhkA9ghtf6UPRIx-\
+   wEWbI2zvCxcr2BHWghEHJZqTcZJL1nfxVz6vPTZoAuc5_dqS6av-\
+                     hlXJL8FLmE4YpBWlqVeuQ-DybdGjtTg459EzNjGJlLwNGxunkww
+
+                  Figure 8: Example SLH-DSA-SHAKE-128s JWS
 
 B.2.  COSE
 
@@ -1067,7 +1502,7 @@ B.2.1.  SLH-DSA-SHA2-128s
      831d26262c95a7290651a7623a26641a5cf8e50105e1683b654aca67cc44756a',
    }
 
-                Figure 7: Example SLH-DSA-SHA2-128s COSE Key
+                Figure 9: Example SLH-DSA-SHA2-128s COSE Key
 
    18([
      <<{
@@ -1324,7 +1759,7 @@ B.2.1.  SLH-DSA-SHA2-128s
      6e54f4d69ab78cc6a963b7d64921de54',
    ])
 
-               Figure 8: Example SLH-DSA-SHA2-128s COSE Sign1
+              Figure 10: Example SLH-DSA-SHA2-128s COSE Sign1
 
 B.2.2.  SLH-DSA-SHAKE-128s
 
@@ -1342,7 +1777,7 @@ B.2.2.  SLH-DSA-SHAKE-128s
      f31676c8f4ea9a2da31a7af2b39755890ebde63a6501f5f160f78aeadcb724ba',
    }
 
-               Figure 9: Example SLH-DSA-SHAKE-128s COSE Key
+               Figure 11: Example SLH-DSA-SHAKE-128s COSE Key
 
    18([
      <<{
@@ -1599,17 +2034,17 @@ B.2.2.  SLH-DSA-SHAKE-128s
      3838e7d13336318994bc0d1b1ba7930c',
    ])
 
-              Figure 10: Example SLH-DSA-SHAKE-128s COSE Sign1
+              Figure 12: Example SLH-DSA-SHAKE-128s COSE Sign1
 
 Acknowledgments
 
-   We would like to thank Emil Lundberg, John Preuß Mattsson, Filip
-   Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ
-   Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil
-   Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren,
-   Michael P, Mohamed Boucadair, Vijay K.  Gurbani, Charles Eckel, Ketan
-   Talaulikar, Deb Cooley, and Éric Vyncke for their valuable review
-   feedback and contributions.
+   We would like to thank Mike Bishop, Mohamed Boucadair, Deb Cooley,
+   Charles Eckel, Scott Fluhrer, Cedric Fournet, Vijay K.  Gurbani, Russ
+   Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Emil
+   Lundberg, Neil Madden, John Preuß Mattsson, Michael P, Lucas Prabel,
+   Anders Rundgren, Brian Sipos, Filip Skokan, Simo Sorce, Ketan
+   Talaulikar, Éric Vyncke, David Waite, and Roy Williams for their
+   valuable review feedback and contributions.
 
 Contributors
 
