@@ -214,6 +214,11 @@ func generateJOSE(algName, dir string, pubBytes, privBytes, payload []byte,
 	if err != nil {
 		fatalf("JWS Sign: %v", err)
 	}
+	tobPub := mustLoadPubByName(algName, pubBytes)
+	tobSig := mustLoadSigByName(algName, jwsSig)
+	if !tobPub.Verify(tobSig, []byte(signingInput), []byte{}) {
+		fatalf("JWS cross-verify failed for %s", algName)
+	}
 	sigB64 := b64url(jwsSig)
 	jws := headerB64 + "." + payloadB64 + "." + sigB64
 	writeFile(filepath.Join(dir, "jws.txt"), jws)
@@ -278,8 +283,8 @@ func formatCOSEKeyDiag(algName string, coseAlg int64, pubBytes, privBytes, kidBy
 	var b strings.Builder
 	b.WriteString("{\n")
 	fmt.Fprintf(&b, "  / kty AKP                / 1: 7,\n")
-	fmt.Fprintf(&b, "  / alg %-19s/ 3: %d,\n", algName+" ", coseAlg)
 	fmt.Fprintf(&b, "  / kid                    / 2: h'%s',\n", hex.EncodeToString(kidBytes))
+	fmt.Fprintf(&b, "  / alg %-19s/ 3: %d,\n", algName+" ", coseAlg)
 	fmt.Fprintf(&b, "  / public key             / -1:\n")
 	b.WriteString(formatHexBlock(pubBytes, 0))
 	fmt.Fprintf(&b, "  / private key            / -2:\n")
