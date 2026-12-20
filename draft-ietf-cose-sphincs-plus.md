@@ -379,9 +379,8 @@ The size of the signature has the following operational consequences:
   enforced by libraries, database column sizes, and receive buffers of
   constrained devices, might need to be increased.
 
-* The overhead applies to every signature. Objects that carry several
-  signatures, for example because of multiple signers, countersignatures,
-  or nested signed objects, grow by 7856 bytes for each SLH-DSA signature.
+* Each SLH-DSA signature adds 7856 bytes in COSE or 10475 base64url
+  characters in JWS, excluding headers and framing.
 
 ## Signing and Verification Performance
 
@@ -546,8 +545,9 @@ application can already structure the signed content in a way that limits
 the amount of data processed directly by the signature algorithm. In
 particular, COSE applications that need to sign large payloads, detached
 content, or remotely held content may use the COSE Hash Envelope mechanism
-{{RFC9995}}. JOSE applications with similar operational
-requirements can use a detached JWS payload, or can define an
+{{RFC9995}}. Detaching a JWS payload leaves the JWS Signing Input unchanged
+({{Appendix F of RFC7515}}). To reduce the amount of data processed by
+the signer, JOSE applications can define an
 application-specific signed payload that carries the digest value, the
 digest algorithm, and the rules for recomputing and comparing the digest.
 
@@ -567,7 +567,8 @@ function used to compute the digest. Pure SLH-DSA applied directly to the
 content does not rely on collision resistance (see
 {{Section 9 of RFC9909}}). To maintain the security strength of SLH-DSA,
 Section 10.2 of {{FIPS-205}} states that such a digest needs to be
-generated with a hash function that provides at least 8n bits of classical
+generated with a US NIST-approved hash function or extendable-output function (XOF)
+that provides at least 8n bits of classical
 security strength against both collision and second-preimage attacks. For
 the algorithms registered in this document, this corresponds to 128 bits
 of security strength and a digest length of at least 32 bytes.
@@ -614,13 +615,15 @@ state costs as much as the targeted security level and the attacks provide
 no advantage. SLH-DSA-SHAKE-128s does not use a Merkle-Damgaard
 construction.
 
-## Validating Public Keys
+## Validating Keys
 
 Before using an SLH-DSA AKP key, implementations MUST validate all
 algorithm-related key parameters. For the algorithms registered in this
 document, the `alg` parameter MUST identify one of the SLH-DSA algorithms
 registered in this document and the `pub` parameter MUST be present and MUST
 have the length specified in {{slh-dsa-keys}}.
+The key's `alg` identifies the algorithm used for the operation, even
+when two algorithms have identical key lengths.
 
 These checks correspond to the public key validation requirement in Section
 3.1 of {{FIPS-205}}, which requires implementations to verify that the
@@ -676,10 +679,15 @@ signature indicates the variant, so only the signer can ensure this.
 
 All random values used for SLH-DSA key generation MUST originate from a
 trusted and cryptographically secure source of randomness.
+Sections 3.1 and 10.1 of {{FIPS-205}} specify three fresh 16-byte values
+from an approved random bit generator with at least 128 bits of security
+strength for the parameter sets registered here.
 
 Implementations that use randomized (hedged) signing, as specified in
 Section 9.2 of {{FIPS-205}}, MUST generate fresh per-signature randomness
 using a cryptographically secure random bit generator.
+Section 10.2 of {{FIPS-205}} specifies that the signing module generates
+this randomness (16 bytes here) and that signing fails if generation fails.
 
 {{RFC8937}} discusses the security risks associated with weak or compromised
 random number generators and describes an approach to improving the
@@ -771,7 +779,7 @@ document, the same values are carried in AKP `pub` and `priv` key parameters.
 
 The main differences are protocol and registry choices:
 
-* {{RFC9814}} assigns object identifiers for all twelve FIPS 205 SLH-DSA
+* {{RFC9814}} uses the NIST object identifiers for all twelve FIPS 205 SLH-DSA
   parameter sets. This document registers only `SLH-DSA-SHA2-128s` and
   `SLH-DSA-SHAKE-128s` for JOSE and COSE.
 
@@ -783,9 +791,9 @@ The main differences are protocol and registry choices:
 * {{RFC9814}} defines CMS `SignedData` conventions, including how SLH-DSA is
   used when CMS signed attributes are present. This document does not define
   an equivalent signed-attributes construction. Applications that need to
-  avoid signing large content directly can use JOSE or COSE mechanisms such
-  as detached JWS payloads, COSE Hash Envelope, or application-specific
-  signed digest payloads as discussed in {{pre-hash-and-hashing-considerations}}.
+  avoid signing large content directly can use COSE Hash Envelope or
+  application-specific signed digest payloads as discussed in
+  {{pre-hash-and-hashing-considerations}}.
 
 * Both specifications use pure SLH-DSA with an empty context string for the
   algorithms they define, and neither defines HashSLH-DSA algorithm
@@ -799,6 +807,7 @@ The source code used to generate these examples and the resulting test
 vectors are available in the `examples/` and `testvectors/` directories of
 the repository for this document {{TestVectors}}.
 
+The example keys are for testing only.
 The signatures were generated with the deterministic variant so that the
 examples can be reproduced. Long lines are wrapped as described in
 {{RFC8792}}.
