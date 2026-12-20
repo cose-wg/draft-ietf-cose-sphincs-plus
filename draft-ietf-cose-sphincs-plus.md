@@ -140,6 +140,12 @@ informative:
       "Cryptology ePrint Archive": "Paper 2026/617"
       DOI: 10.1007/978-3-032-28946-9_6
     target: https://eprint.iacr.org/2026/617
+  TestVectors:
+    title: "SLH-DSA for JOSE and COSE: Example Source Code and Test Vectors"
+    author:
+      - org: IETF COSE Working Group
+    date: 2026
+    target: https://github.com/cose-wg/draft-ietf-cose-sphincs-plus
 
 ---
 
@@ -217,13 +223,14 @@ The algorithms registered in this document identify pure SLH-DSA, as
 specified by `slh_sign` in Section 10.2.1 of {{FIPS-205}} and `slh_verify`
 in Section 10.3 of {{FIPS-205}}, instantiated with the parameter set of the
 same name from Table 2 of {{FIPS-205}}. The algorithms registered in this
-document MUST NOT be used with `hash_slh_sign` or `hash_slh_verify`.
+document MUST NOT be used with `hash_slh_sign` or `hash_slh_verify`. This
+restriction is explained in {{pre-hash-and-hashing-considerations}}.
 
 Future documents may register additional SLH-DSA parameter sets, including
 higher security categories or the "fast" variants, as deployment
 experience identifies the need. Future documents may also register
 algorithms that use SLH-DSA parameter sets with `hash_slh_sign` and
-`hash_slh_verify` (see {{pre-hash-and-hashing-considerations}}).
+`hash_slh_verify`.
 
 # SLH-DSA Keys
 
@@ -256,28 +263,62 @@ Thumbprints for SLH-DSA keys are computed according to the process described in 
 
 # Signing and Verification
 
-Signatures are produced and verified using the procedures defined in {{FIPS-205}}.
-The SLH-DSA signing function takes a context string `ctx` as input.
-For the algorithms registered in this document, the `ctx` parameter MUST be the empty string.
-Implementations that produce or accept a non-empty `ctx` value will not interoperate.
+Signatures are produced with `slh_sign` and verified with `slh_verify`, as
+defined in {{FIPS-205}}. Both functions take a message `M` and a context
+string `ctx` as input. For a JWS, `M` is the JWS Signing Input
+({{Section 2 of RFC7515}}). For COSE, `M` is the CBOR-encoded
+`Sig_structure` ({{Section 4.4 of RFC9052}}).
 
-Here the empty string is the zero-length byte string, that is, a `ctx` value
-whose length is zero. Some cryptographic interfaces represent an absent context
-as a nil or NULL value rather than as a zero-length byte string; where such a
-representation exists, it is equivalent to the empty context string for the
-algorithms registered in this document. Implementations MUST NOT substitute a
-placeholder value for the empty context string. In particular, a single zero
-byte is a context string of length one, not the empty context string. As
-described in Sections 10.2.1 and 10.3 of {{FIPS-205}}, pure SLH-DSA signing and
-verification construct the message input by prepending a one-byte domain
-separator, a one-byte encoding of the length of `ctx`, and `ctx` itself to the
-content to be signed. For the algorithms registered in this document that prefix
-is therefore two zero bytes, and a signature produced over any other prefix will
-not verify.
+For the algorithms registered in this document, `ctx` MUST be the empty
+string, that is, the zero-length byte string. Some cryptographic interfaces represent an
+absent context as a nil or NULL value rather than as a zero-length byte
+string. Where such a representation exists, it is equivalent to the empty
+context string. Implementations MUST NOT substitute a placeholder value for
+the empty context string. In particular, a single zero byte is a context
+string of length one, not the empty context string.
+
+As described in Sections 10.2.1 and 10.3 of {{FIPS-205}}, both functions
+prepend a one-byte domain separator, a one-byte encoding of the length of
+`ctx`, and `ctx` itself to `M`. For the algorithms registered in this
+document, this prefix is two zero bytes. It does not change the JWS Signing
+Input or the `Sig_structure`, and it does not appear in the JWS or COSE
+message. Applications that call `slh_sign` and `slh_verify` do not add the
+prefix themselves. Implementations that call `slh_sign_internal` or
+`slh_verify_internal` directly have to add it.
+
+{{fig-ctx-jose}} and {{fig-ctx-cose}} illustrate this for a JWS and for a
+COSE_Sign1 structure with the payload "fake". Bytes are shown in
+hexadecimal notation and "..." marks omitted content.
+
+~~~
+JWS Signing Input:
+
+   eyJhbGci...ZmFrZQ
+
+Message input constructed by SLH-DSA:
+
+   00                      domain separator (pure SLH-DSA)
+   00                      length of ctx (zero), no ctx bytes follow
+   65 79 4a ... 72 5a 51   JWS Signing Input (ASCII), unchanged
+~~~
+{: #fig-ctx-jose title="Message Input for a JWS"}
+
+~~~
+Sig_structure:
+
+   ["Signature1", h'...', h'', h'66616b65']
+
+Message input constructed by SLH-DSA:
+
+   00                      domain separator (pure SLH-DSA)
+   00                      length of ctx (zero), no ctx bytes follow
+   84 6a 53 ... 61 6b 65   CBOR-encoded Sig_structure, unchanged
+~~~
+{: #fig-ctx-cose title="Message Input for a COSE_Sign1 Structure"}
 
 Signatures are encoded as the byte strings produced by the signature generation algorithms in {{FIPS-205}}.
 When producing JSON Web Signatures, the signature byte strings are base64url encoded, as defined in {{Section 2 of RFC7515}}.
-When producing COSE signatures, no encoding is needed; see {{Section 4 of RFC9052}} for more details on how COSE signatures are created.
+When producing COSE signatures, no further encoding is needed. See {{Section 4 of RFC9052}} for more details on how COSE signatures are created.
 For the algorithms registered in this document, the signature byte string is
 7856 bytes, as specified in Table 2 of {{FIPS-205}}. The corresponding
 base64url-encoded JWS signature value is 10475 characters.
@@ -734,10 +775,9 @@ The main differences are protocol and registry choices:
 
 These examples were generated using Cloudflare CIRCL and
 cross-validated against the Trail of Bits go-slh-dsa implementation.
-The source code used to generate these examples is available in the
-`examples/` directory of the
-[cose-wg/draft-ietf-cose-sphincs-plus](https://github.com/cose-wg/draft-ietf-cose-sphincs-plus)
-repository.
+The source code used to generate these examples and the resulting test
+vectors are available in the `examples/` and `testvectors/` directories of
+the repository for this document {{TestVectors}}.
 
 ## JOSE
 
@@ -794,4 +834,4 @@ repository.
 # Acknowledgments
 {:numbered="false"}
 
-We would like to thank Emil Lundberg, John Preuß Mattsson, Filip Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren, Michael P, Mohamed Boucadair, Vijay K. Gurbani, Charles Eckel, Ketan Talaulikar and Éric Vyncke for their valuable review feedback and contributions.
+We would like to thank Emil Lundberg, John Preuß Mattsson, Filip Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren, Michael P, Mohamed Boucadair, Vijay K. Gurbani, Charles Eckel, Ketan Talaulikar, Deb Cooley, and Éric Vyncke for their valuable review feedback and contributions.
