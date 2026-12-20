@@ -1201,7 +1201,7 @@ svg {
                 <p id="section-toc.1-1.7.2.2.1"><a href="#section-7.2" class="auto internal xref">7.2</a>.  <a href="#name-sha-2-based-parameter-sets" class="internal xref">SHA-2-Based Parameter Sets</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.3">
-                <p id="section-toc.1-1.7.2.3.1"><a href="#section-7.3" class="auto internal xref">7.3</a>.  <a href="#name-validating-public-keys" class="internal xref">Validating Public Keys</a></p>
+                <p id="section-toc.1-1.7.2.3.1"><a href="#section-7.3" class="auto internal xref">7.3</a>.  <a href="#name-validating-keys" class="internal xref">Validating Keys</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.4">
                 <p id="section-toc.1-1.7.2.4.1"><a href="#section-7.4" class="auto internal xref">7.4</a>.  <a href="#name-side-channel-attacks" class="internal xref">Side-Channel Attacks</a></p>
@@ -1627,9 +1627,8 @@ enforced by libraries, database column sizes, and receive buffers of
 constrained devices, might need to be increased.<a href="#section-6.1-3.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-6.1-3.4">
-            <p id="section-6.1-3.4.1">The overhead applies to every signature. Objects that carry several
-signatures, for example because of multiple signers, countersignatures,
-or nested signed objects, grow by 7856 bytes for each SLH-DSA signature.<a href="#section-6.1-3.4.1" class="pilcrow">¶</a></p>
+            <p id="section-6.1-3.4.1">Each SLH-DSA signature adds 7856 bytes in COSE or 10475 base64url
+characters in JWS, excluding headers and framing.<a href="#section-6.1-3.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
@@ -1818,8 +1817,9 @@ application can already structure the signed content in a way that limits
 the amount of data processed directly by the signature algorithm. In
 particular, COSE applications that need to sign large payloads, detached
 content, or remotely held content may use the COSE Hash Envelope mechanism
-<span>[<a href="#RFC9995" class="cite xref">RFC9995</a>]</span>. JOSE applications with similar operational
-requirements can use a detached JWS payload, or can define an
+<span>[<a href="#RFC9995" class="cite xref">RFC9995</a>]</span>. Detaching a JWS payload leaves the JWS Signing Input unchanged
+(<span><a href="https://rfc-editor.org/rfc/rfc7515#appendix-F" class="relref">Appendix F</a> of [<a href="#RFC7515" class="cite xref">RFC7515</a>]</span>). To reduce the amount of data processed by
+the signer, JOSE applications can define an
 application-specific signed payload that carries the digest value, the
 digest algorithm, and the rules for recomputing and comparing the digest.<a href="#section-7.1-4" class="pilcrow">¶</a></p>
 <p id="section-7.1-5">Hash Envelope can provide operational properties similar to those sought
@@ -1837,7 +1837,8 @@ function used to compute the digest. Pure SLH-DSA applied directly to the
 content does not rely on collision resistance (see
 <span><a href="https://rfc-editor.org/rfc/rfc9909#section-9" class="relref">Section 9</a> of [<a href="#RFC9909" class="cite xref">RFC9909</a>]</span>). To maintain the security strength of SLH-DSA,
 Section 10.2 of <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span> states that such a digest needs to be
-generated with a hash function that provides at least 8n bits of classical
+generated with a US NIST-approved hash function or extendable-output function (XOF)
+that provides at least 8n bits of classical
 security strength against both collision and second-preimage attacks. For
 the algorithms registered in this document, this corresponds to 128 bits
 of security strength and a digest length of at least 32 bytes.<a href="#section-7.1-6" class="pilcrow">¶</a></p>
@@ -1885,16 +1886,18 @@ no advantage. SLH-DSA-SHAKE-128s does not use a Merkle-Damgaard
 construction.<a href="#section-7.2-3" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="validating-public-keys">
+<div id="validating-keys">
 <section id="section-7.3">
-        <h3 id="name-validating-public-keys">
-<a href="#section-7.3" class="section-number selfRef">7.3. </a><a href="#name-validating-public-keys" class="section-name selfRef">Validating Public Keys</a>
+        <h3 id="name-validating-keys">
+<a href="#section-7.3" class="section-number selfRef">7.3. </a><a href="#name-validating-keys" class="section-name selfRef">Validating Keys</a>
         </h3>
 <p id="section-7.3-1">Before using an SLH-DSA AKP key, implementations <span class="bcp14">MUST</span> validate all
 algorithm-related key parameters. For the algorithms registered in this
 document, the <code>alg</code> parameter <span class="bcp14">MUST</span> identify one of the SLH-DSA algorithms
 registered in this document and the <code>pub</code> parameter <span class="bcp14">MUST</span> be present and <span class="bcp14">MUST</span>
-have the length specified in <a href="#slh-dsa-keys" class="auto internal xref">Section 4</a>.<a href="#section-7.3-1" class="pilcrow">¶</a></p>
+have the length specified in <a href="#slh-dsa-keys" class="auto internal xref">Section 4</a>.
+The key's <code>alg</code> identifies the algorithm used for the operation, even
+when two algorithms have identical key lengths.<a href="#section-7.3-1" class="pilcrow">¶</a></p>
 <p id="section-7.3-2">These checks correspond to the public key validation requirement in Section
 3.1 of <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span>, which requires implementations to verify that the
 public key is <code>2n</code> bytes in length. If assurance of private-key possession
@@ -1955,10 +1958,15 @@ signature indicates the variant, so only the signer can ensure this.<a href="#se
 <a href="#section-7.6" class="section-number selfRef">7.6. </a><a href="#name-randomness-considerations" class="section-name selfRef">Randomness Considerations</a>
         </h3>
 <p id="section-7.6-1">All random values used for SLH-DSA key generation <span class="bcp14">MUST</span> originate from a
-trusted and cryptographically secure source of randomness.<a href="#section-7.6-1" class="pilcrow">¶</a></p>
+trusted and cryptographically secure source of randomness.
+Sections 3.1 and 10.1 of <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span> specify three fresh 16-byte values
+from an approved random bit generator with at least 128 bits of security
+strength for the parameter sets registered here.<a href="#section-7.6-1" class="pilcrow">¶</a></p>
 <p id="section-7.6-2">Implementations that use randomized (hedged) signing, as specified in
 Section 9.2 of <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span>, <span class="bcp14">MUST</span> generate fresh per-signature randomness
-using a cryptographically secure random bit generator.<a href="#section-7.6-2" class="pilcrow">¶</a></p>
+using a cryptographically secure random bit generator.
+Section 10.2 of <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span> specifies that the signing module generates
+this randomness (16 bytes here) and that signing fails if generation fails.<a href="#section-7.6-2" class="pilcrow">¶</a></p>
 <p id="section-7.6-3"><span>[<a href="#RFC8937" class="cite xref">RFC8937</a>]</span> discusses the security risks associated with weak or compromised
 random number generators and describes an approach to improving the
 robustness of randomness generation.<a href="#section-7.6-3" class="pilcrow">¶</a></p>
@@ -2286,7 +2294,7 @@ document, the same values are carried in AKP <code>pub</code> and <code>priv</co
 <p id="appendix-A-3">The main differences are protocol and registry choices:<a href="#appendix-A-3" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="appendix-A-4.1">
-          <p id="appendix-A-4.1.1"><span>[<a href="#RFC9814" class="cite xref">RFC9814</a>]</span> assigns object identifiers for all twelve FIPS 205 SLH-DSA
+          <p id="appendix-A-4.1.1"><span>[<a href="#RFC9814" class="cite xref">RFC9814</a>]</span> uses the NIST object identifiers for all twelve FIPS 205 SLH-DSA
 parameter sets. This document registers only <code>SLH-DSA-SHA2-128s</code> and
 <code>SLH-DSA-SHAKE-128s</code> for JOSE and COSE.<a href="#appendix-A-4.1.1" class="pilcrow">¶</a></p>
 </li>
@@ -2300,9 +2308,9 @@ them with JOSE algorithm names and COSE algorithm values, and with the
           <p id="appendix-A-4.3.1"><span>[<a href="#RFC9814" class="cite xref">RFC9814</a>]</span> defines CMS <code>SignedData</code> conventions, including how SLH-DSA is
 used when CMS signed attributes are present. This document does not define
 an equivalent signed-attributes construction. Applications that need to
-avoid signing large content directly can use JOSE or COSE mechanisms such
-as detached JWS payloads, COSE Hash Envelope, or application-specific
-signed digest payloads as discussed in <a href="#pre-hash-and-hashing-considerations" class="auto internal xref">Section 7.1</a>.<a href="#appendix-A-4.3.1" class="pilcrow">¶</a></p>
+avoid signing large content directly can use COSE Hash Envelope or
+application-specific signed digest payloads as discussed in
+<a href="#pre-hash-and-hashing-considerations" class="auto internal xref">Section 7.1</a>.<a href="#appendix-A-4.3.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-A-4.4">
           <p id="appendix-A-4.4.1">Both specifications use pure SLH-DSA with an empty context string for the
@@ -2322,7 +2330,8 @@ cross-validated against the Trail of Bits go-slh-dsa implementation.
 The source code used to generate these examples and the resulting test
 vectors are available in the <code>examples/</code> and <code>testvectors/</code> directories of
 the repository for this document <span>[<a href="#TestVectors" class="cite xref">TestVectors</a>]</span>.<a href="#appendix-B-1" class="pilcrow">¶</a></p>
-<p id="appendix-B-2">The signatures were generated with the deterministic variant so that the
+<p id="appendix-B-2">The example keys are for testing only.
+The signatures were generated with the deterministic variant so that the
 examples can be reproduced. Long lines are wrapped as described in
 <span>[<a href="#RFC8792" class="cite xref">RFC8792</a>]</span>.<a href="#appendix-B-2" class="pilcrow">¶</a></p>
 <div id="jose">
@@ -2853,9 +2862,9 @@ wEWbI2zvCxcr2BHWghEHJZqTcZJL1nfxVz6vPTZoAuc5_dqS6av-\
 
 {
   / kty AKP                / 1: 7,
-  / alg SLH-DSA-SHA2-128s  / 3: -61,
   / kid                    / 2: h'\
                          736c682d6473612d736861322d313238732d6b6964',
+  / alg SLH-DSA-SHA2-128s  / 3: -61,
   / public key             / -1:
 h'831d26262c95a7290651a7623a26641a5cf8e50105e1683b654aca67cc44756a',
   / private key            / -2:
@@ -3147,9 +3156,9 @@ h'405213f83e9d829c78e53ad230ab08255d5448479cac3186efbcb4ae66cd5579
 
 {
   / kty AKP                / 1: 7,
-  / alg SLH-DSA-SHAKE-128s / 3: -62,
   / kid                    / 2: h'\
                        736c682d6473612d7368616b652d313238732d6b6964',
+  / alg SLH-DSA-SHAKE-128s / 3: -62,
   / public key             / -1:
 h'f31676c8f4ea9a2da31a7af2b39755890ebde63a6501f5f160f78aeadcb724ba',
   / private key            / -2:
