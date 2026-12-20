@@ -1457,12 +1457,13 @@ deployment are discussed in <a href="#operational-considerations" class="auto in
 specified by <code>slh_sign</code> in Section 10.2.1 of <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span> and <code>slh_verify</code>
 in Section 10.3 of <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span>, instantiated with the parameter set of the
 same name from Table 2 of <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span>. The algorithms registered in this
-document <span class="bcp14">MUST NOT</span> be used with <code>hash_slh_sign</code> or <code>hash_slh_verify</code>.<a href="#section-3-8" class="pilcrow">¶</a></p>
+document <span class="bcp14">MUST NOT</span> be used with <code>hash_slh_sign</code> or <code>hash_slh_verify</code>. This
+restriction is explained in <a href="#pre-hash-and-hashing-considerations" class="auto internal xref">Section 7.1</a>.<a href="#section-3-8" class="pilcrow">¶</a></p>
 <p id="section-3-9">Future documents may register additional SLH-DSA parameter sets, including
 higher security categories or the "fast" variants, as deployment
 experience identifies the need. Future documents may also register
 algorithms that use SLH-DSA parameter sets with <code>hash_slh_sign</code> and
-<code>hash_slh_verify</code> (see <a href="#pre-hash-and-hashing-considerations" class="auto internal xref">Section 7.1</a>).<a href="#section-3-9" class="pilcrow">¶</a></p>
+<code>hash_slh_verify</code>.<a href="#section-3-9" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="slh-dsa-keys">
@@ -1495,29 +1496,73 @@ that use JWKs independently of JWS signatures.<a href="#section-4-7" class="pilc
       <h2 id="name-signing-and-verification">
 <a href="#section-5" class="section-number selfRef">5. </a><a href="#name-signing-and-verification" class="section-name selfRef">Signing and Verification</a>
       </h2>
-<p id="section-5-1">Signatures are produced and verified using the procedures defined in <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span>.
-The SLH-DSA signing function takes a context string <code>ctx</code> as input.
-For the algorithms registered in this document, the <code>ctx</code> parameter <span class="bcp14">MUST</span> be the empty string.
-Implementations that produce or accept a non-empty <code>ctx</code> value will not interoperate.<a href="#section-5-1" class="pilcrow">¶</a></p>
-<p id="section-5-2">Here the empty string is the zero-length byte string, that is, a <code>ctx</code> value
-whose length is zero. Some cryptographic interfaces represent an absent context
-as a nil or NULL value rather than as a zero-length byte string; where such a
-representation exists, it is equivalent to the empty context string for the
-algorithms registered in this document. Implementations <span class="bcp14">MUST NOT</span> substitute a
-placeholder value for the empty context string. In particular, a single zero
-byte is a context string of length one, not the empty context string. As
-described in Sections 10.2.1 and 10.3 of <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span>, pure SLH-DSA signing and
-verification construct the message input by prepending a one-byte domain
-separator, a one-byte encoding of the length of <code>ctx</code>, and <code>ctx</code> itself to the
-content to be signed. For the algorithms registered in this document that prefix
-is therefore two zero bytes, and a signature produced over any other prefix will
-not verify.<a href="#section-5-2" class="pilcrow">¶</a></p>
-<p id="section-5-3">Signatures are encoded as the byte strings produced by the signature generation algorithms in <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span>.
+<p id="section-5-1">Signatures are produced with <code>slh_sign</code> and verified with <code>slh_verify</code>, as
+defined in <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span>. Both functions take a message <code>M</code> and a context
+string <code>ctx</code> as input. For a JWS, <code>M</code> is the JWS Signing Input
+(<span><a href="https://rfc-editor.org/rfc/rfc7515#section-2" class="relref">Section 2</a> of [<a href="#RFC7515" class="cite xref">RFC7515</a>]</span>). For COSE, <code>M</code> is the CBOR-encoded
+<code>Sig_structure</code> (<span><a href="https://rfc-editor.org/rfc/rfc9052#section-4.4" class="relref">Section 4.4</a> of [<a href="#RFC9052" class="cite xref">RFC9052</a>]</span>).<a href="#section-5-1" class="pilcrow">¶</a></p>
+<p id="section-5-2">For the algorithms registered in this document, <code>ctx</code> <span class="bcp14">MUST</span> be the empty
+string, that is, the zero-length byte string. Some cryptographic interfaces represent an
+absent context as a nil or NULL value rather than as a zero-length byte
+string. Where such a representation exists, it is equivalent to the empty
+context string. Implementations <span class="bcp14">MUST NOT</span> substitute a placeholder value for
+the empty context string. In particular, a single zero byte is a context
+string of length one, not the empty context string.<a href="#section-5-2" class="pilcrow">¶</a></p>
+<p id="section-5-3">As described in Sections 10.2.1 and 10.3 of <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span>, both functions
+prepend a one-byte domain separator, a one-byte encoding of the length of
+<code>ctx</code>, and <code>ctx</code> itself to <code>M</code>. For the algorithms registered in this
+document, this prefix is two zero bytes. It does not change the JWS Signing
+Input or the <code>Sig_structure</code>, and it does not appear in the JWS or COSE
+message. Applications that call <code>slh_sign</code> and <code>slh_verify</code> do not add the
+prefix themselves. Implementations that call <code>slh_sign_internal</code> or
+<code>slh_verify_internal</code> directly have to add it.<a href="#section-5-3" class="pilcrow">¶</a></p>
+<p id="section-5-4"><a href="#fig-ctx-jose" class="auto internal xref">Figure 1</a> and <a href="#fig-ctx-cose" class="auto internal xref">Figure 2</a> illustrate this for a JWS and for a
+COSE_Sign1 structure with the payload "fake". Bytes are shown in
+hexadecimal notation and "..." marks omitted content.<a href="#section-5-4" class="pilcrow">¶</a></p>
+<span id="name-message-input-for-a-jws"></span><div id="fig-ctx-jose">
+<figure id="figure-1">
+        <div class="alignLeft art-text artwork" id="section-5-5.1">
+<pre>
+JWS Signing Input:
+
+   eyJhbGci...ZmFrZQ
+
+Message input constructed by SLH-DSA:
+
+   00                      domain separator (pure SLH-DSA)
+   00                      length of ctx (zero), no ctx bytes follow
+   65 79 4a ... 72 5a 51   JWS Signing Input (ASCII), unchanged
+</pre>
+</div>
+<figcaption><a href="#figure-1" class="selfRef">Figure 1</a>:
+<a href="#name-message-input-for-a-jws" class="selfRef">Message Input for a JWS</a>
+        </figcaption></figure>
+</div>
+<span id="name-message-input-for-a-cose_si"></span><div id="fig-ctx-cose">
+<figure id="figure-2">
+        <div class="alignLeft art-text artwork" id="section-5-6.1">
+<pre>
+Sig_structure:
+
+   ["Signature1", h'...', h'', h'66616b65']
+
+Message input constructed by SLH-DSA:
+
+   00                      domain separator (pure SLH-DSA)
+   00                      length of ctx (zero), no ctx bytes follow
+   84 6a 53 ... 61 6b 65   CBOR-encoded Sig_structure, unchanged
+</pre>
+</div>
+<figcaption><a href="#figure-2" class="selfRef">Figure 2</a>:
+<a href="#name-message-input-for-a-cose_si" class="selfRef">Message Input for a COSE_Sign1 Structure</a>
+        </figcaption></figure>
+</div>
+<p id="section-5-7">Signatures are encoded as the byte strings produced by the signature generation algorithms in <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span>.
 When producing JSON Web Signatures, the signature byte strings are base64url encoded, as defined in <span><a href="https://rfc-editor.org/rfc/rfc7515#section-2" class="relref">Section 2</a> of [<a href="#RFC7515" class="cite xref">RFC7515</a>]</span>.
-When producing COSE signatures, no encoding is needed; see <span><a href="https://rfc-editor.org/rfc/rfc9052#section-4" class="relref">Section 4</a> of [<a href="#RFC9052" class="cite xref">RFC9052</a>]</span> for more details on how COSE signatures are created.
+When producing COSE signatures, no further encoding is needed. See <span><a href="https://rfc-editor.org/rfc/rfc9052#section-4" class="relref">Section 4</a> of [<a href="#RFC9052" class="cite xref">RFC9052</a>]</span> for more details on how COSE signatures are created.
 For the algorithms registered in this document, the signature byte string is
 7856 bytes, as specified in Table 2 of <span>[<a href="#FIPS-205" class="cite xref">FIPS-205</a>]</span>. The corresponding
-base64url-encoded JWS signature value is 10475 characters.<a href="#section-5-3" class="pilcrow">¶</a></p>
+base64url-encoded JWS signature value is 10475 characters.<a href="#section-5-7" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="operational-considerations">
@@ -2190,8 +2235,12 @@ ML-DSA in <span>[<a href="#RFC9964" class="cite xref">RFC9964</a>]</span>.<a hre
 <span class="refAuthor">Strenzke, F.</span>, <span class="refTitle">"Scaling of Memory and Bandwidth Requirements of Post-Quantum Signatures with Message Size"</span>, <span class="seriesInfo">Cryptology ePrint Archive Paper 2026/617</span>, <span class="seriesInfo">DOI 10.1007/978-3-032-28946-9_6</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://eprint.iacr.org/2026/617">https://eprint.iacr.org/2026/617</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="Strenzke2026b">[Strenzke2026b]</dt>
-      <dd>
+        <dd>
 <span class="refAuthor">Strenzke, F.</span>, <span class="refTitle">"A Kelsey-Kohno Attack Variant against SHA-2 Message Digests in HSS/LMS and XMSS"</span>, <span class="seriesInfo">Cryptology ePrint Archive Paper 2026/2635</span>, <time datetime="2026-10" class="refDate">October 2026</time>, <span>&lt;<a href="https://eprint.iacr.org/2026/2635">https://eprint.iacr.org/2026/2635</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="TestVectors">[TestVectors]</dt>
+      <dd>
+<span class="refAuthor">IETF COSE Working Group</span>, <span class="refTitle">"SLH-DSA for JOSE and COSE: Example Source Code and Test Vectors"</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://github.com/cose-wg/draft-ietf-cose-sphincs-plus">https://github.com/cose-wg/draft-ietf-cose-sphincs-plus</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 </dl>
 </section>
@@ -2247,10 +2296,9 @@ identifiers for its target protocol.<a href="#appendix-A-4.4.1" class="pilcrow">
       </h2>
 <p id="appendix-B-1">These examples were generated using Cloudflare CIRCL and
 cross-validated against the Trail of Bits go-slh-dsa implementation.
-The source code used to generate these examples is available in the
-<code>examples/</code> directory of the
-<a href="https://github.com/cose-wg/draft-ietf-cose-sphincs-plus">cose-wg/draft-ietf-cose-sphincs-plus</a>
-repository.<a href="#appendix-B-1" class="pilcrow">¶</a></p>
+The source code used to generate these examples and the resulting test
+vectors are available in the <code>examples/</code> and <code>testvectors/</code> directories of
+the repository for this document <span>[<a href="#TestVectors" class="cite xref">TestVectors</a>]</span>.<a href="#appendix-B-1" class="pilcrow">¶</a></p>
 <div id="jose">
 <section id="appendix-B.1">
         <h3 id="name-jose">
@@ -2262,7 +2310,7 @@ repository.<a href="#appendix-B-1" class="pilcrow">¶</a></p>
 <a href="#appendix-B.1.1" class="section-number selfRef">B.1.1. </a><a href="#name-slh-dsa-sha2-128s-3" class="section-name selfRef">SLH-DSA-SHA2-128s</a>
           </h4>
 <span id="name-example-slh-dsa-sha2-128s-p"></span><div id="SLH-DSA-SHA2-128s-private-jwk">
-<figure id="figure-1">
+<figure id="figure-3">
             <div class="lang-json sourcecode" id="appendix-B.1.1-1.1">
 <pre>
 =============== NOTE: '\' line wrapping per RFC 8792 ================
@@ -2278,12 +2326,12 @@ P1d2M4reQEEt09DkH_hmBUPH5mb12TZkfdp6rs2oXjmDHSYmLJWnKQZRp2I6JmQaXPjl\
 }
 </pre>
 </div>
-<figcaption><a href="#figure-1" class="selfRef">Figure 1</a>:
+<figcaption><a href="#figure-3" class="selfRef">Figure 3</a>:
 <a href="#name-example-slh-dsa-sha2-128s-p" class="selfRef">Example SLH-DSA-SHA2-128s Private JSON Web Key</a>
             </figcaption></figure>
 </div>
 <span id="name-example-slh-dsa-sha2-128s-pu"></span><div id="SLH-DSA-SHA2-128s-public-jwk">
-<figure id="figure-2">
+<figure id="figure-4">
             <div class="lang-json sourcecode" id="appendix-B.1.1-2.1">
 <pre>
 {
@@ -2294,7 +2342,7 @@ P1d2M4reQEEt09DkH_hmBUPH5mb12TZkfdp6rs2oXjmDHSYmLJWnKQZRp2I6JmQaXPjl\
 }
 </pre>
 </div>
-<figcaption><a href="#figure-2" class="selfRef">Figure 2</a>:
+<figcaption><a href="#figure-4" class="selfRef">Figure 4</a>:
 <a href="#name-example-slh-dsa-sha2-128s-pu" class="selfRef">Example SLH-DSA-SHA2-128s Public JSON Web Key</a>
             </figcaption></figure>
 </div>
@@ -2306,7 +2354,7 @@ P1d2M4reQEEt09DkH_hmBUPH5mb12TZkfdp6rs2oXjmDHSYmLJWnKQZRp2I6JmQaXPjl\
 <a href="#appendix-B.1.2" class="section-number selfRef">B.1.2. </a><a href="#name-slh-dsa-shake-128s-3" class="section-name selfRef">SLH-DSA-SHAKE-128s</a>
           </h4>
 <span id="name-example-slh-dsa-shake-128s-"></span><div id="SLH-DSA-SHAKE-128s-private-jwk">
-<figure id="figure-3">
+<figure id="figure-5">
             <div class="lang-json sourcecode" id="appendix-B.1.2-1.1">
 <pre>
 =============== NOTE: '\' line wrapping per RFC 8792 ================
@@ -2322,12 +2370,12 @@ Kz9ljgHX1ryVS2nE7Z_KtfIagmK5Oep1CrBYQcgK75DzFnbI9OqaLaMaevKzl1WJDr3m\
 }
 </pre>
 </div>
-<figcaption><a href="#figure-3" class="selfRef">Figure 3</a>:
+<figcaption><a href="#figure-5" class="selfRef">Figure 5</a>:
 <a href="#name-example-slh-dsa-shake-128s-" class="selfRef">Example SLH-DSA-SHAKE-128s Private JSON Web Key</a>
             </figcaption></figure>
 </div>
 <span id="name-example-slh-dsa-shake-128s-p"></span><div id="SLH-DSA-SHAKE-128s-public-jwk">
-<figure id="figure-4">
+<figure id="figure-6">
             <div class="lang-json sourcecode" id="appendix-B.1.2-2.1">
 <pre>
 {
@@ -2338,7 +2386,7 @@ Kz9ljgHX1ryVS2nE7Z_KtfIagmK5Oep1CrBYQcgK75DzFnbI9OqaLaMaevKzl1WJDr3m\
 }
 </pre>
 </div>
-<figcaption><a href="#figure-4" class="selfRef">Figure 4</a>:
+<figcaption><a href="#figure-6" class="selfRef">Figure 6</a>:
 <a href="#name-example-slh-dsa-shake-128s-p" class="selfRef">Example SLH-DSA-SHAKE-128s Public JSON Web Key</a>
             </figcaption></figure>
 </div>
@@ -2357,7 +2405,7 @@ Kz9ljgHX1ryVS2nE7Z_KtfIagmK5Oep1CrBYQcgK75DzFnbI9OqaLaMaevKzl1WJDr3m\
 <a href="#appendix-B.2.1" class="section-number selfRef">B.2.1. </a><a href="#name-slh-dsa-sha2-128s-4" class="section-name selfRef">SLH-DSA-SHA2-128s</a>
           </h4>
 <span id="name-example-slh-dsa-sha2-128s-c"></span><div id="SLH-DSA-SHA2-128s-private-cose-key">
-<figure id="figure-5">
+<figure id="figure-7">
             <div class="lang-cbor-diag sourcecode" id="appendix-B.2.1-1.1">
 <pre>
 =============== NOTE: '\' line wrapping per RFC 8792 ================
@@ -2375,12 +2423,12 @@ h'3f5776338ade40412dd3d0e41ff8660543c7e666f5d936647dda7aaecda85e39
 }
 </pre>
 </div>
-<figcaption><a href="#figure-5" class="selfRef">Figure 5</a>:
+<figcaption><a href="#figure-7" class="selfRef">Figure 7</a>:
 <a href="#name-example-slh-dsa-sha2-128s-c" class="selfRef">Example SLH-DSA-SHA2-128s COSE Key</a>
             </figcaption></figure>
 </div>
 <span id="name-example-slh-dsa-sha2-128s-co"></span><div id="SLH-DSA-SHA2-128s-cose-sign1">
-<figure id="figure-6">
+<figure id="figure-8">
             <div class="breakable lang-cbor-diag sourcecode" id="appendix-B.2.1-2.1">
 <pre>
 18([
@@ -2639,7 +2687,7 @@ h'405213f83e9d829c78e53ad230ab08255d5448479cac3186efbcb4ae66cd5579
 ])
 </pre>
 </div>
-<figcaption><a href="#figure-6" class="selfRef">Figure 6</a>:
+<figcaption><a href="#figure-8" class="selfRef">Figure 8</a>:
 <a href="#name-example-slh-dsa-sha2-128s-co" class="selfRef">Example SLH-DSA-SHA2-128s COSE Sign1</a>
             </figcaption></figure>
 </div>
@@ -2651,7 +2699,7 @@ h'405213f83e9d829c78e53ad230ab08255d5448479cac3186efbcb4ae66cd5579
 <a href="#appendix-B.2.2" class="section-number selfRef">B.2.2. </a><a href="#name-slh-dsa-shake-128s-4" class="section-name selfRef">SLH-DSA-SHAKE-128s</a>
           </h4>
 <span id="name-example-slh-dsa-shake-128s-c"></span><div id="SLH-DSA-SHAKE-128s-private-cose-key">
-<figure id="figure-7">
+<figure id="figure-9">
             <div class="lang-cbor-diag sourcecode" id="appendix-B.2.2-1.1">
 <pre>
 =============== NOTE: '\' line wrapping per RFC 8792 ================
@@ -2669,12 +2717,12 @@ h'2b3f658e01d7d6bc954b69c4ed9fcab5f21a8262b939ea750ab05841c80aef90
 }
 </pre>
 </div>
-<figcaption><a href="#figure-7" class="selfRef">Figure 7</a>:
+<figcaption><a href="#figure-9" class="selfRef">Figure 9</a>:
 <a href="#name-example-slh-dsa-shake-128s-c" class="selfRef">Example SLH-DSA-SHAKE-128s COSE Key</a>
             </figcaption></figure>
 </div>
 <span id="name-example-slh-dsa-shake-128s-co"></span><div id="SLH-DSA-SHAKE-128s-cose-sign1">
-<figure id="figure-8">
+<figure id="figure-10">
             <div class="breakable lang-cbor-diag sourcecode" id="appendix-B.2.2-2.1">
 <pre>
 18([
@@ -2933,7 +2981,7 @@ h'9f5d66e3b165a1e7748b5fab02666c2c510ebe9b798fba0f40e07eb7c1e360f5
 ])
 </pre>
 </div>
-<figcaption><a href="#figure-8" class="selfRef">Figure 8</a>:
+<figcaption><a href="#figure-10" class="selfRef">Figure 10</a>:
 <a href="#name-example-slh-dsa-shake-128s-co" class="selfRef">Example SLH-DSA-SHAKE-128s COSE Sign1</a>
             </figcaption></figure>
 </div>
@@ -2948,7 +2996,7 @@ h'9f5d66e3b165a1e7748b5fab02666c2c510ebe9b798fba0f40e07eb7c1e360f5
       <h2 id="name-acknowledgments">
 <a href="#name-acknowledgments" class="section-name selfRef">Acknowledgments</a>
       </h2>
-<p id="appendix-C-1">We would like to thank Emil Lundberg, John Preuß Mattsson, Filip Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren, Michael P, Mohamed Boucadair, Vijay K. Gurbani, Charles Eckel, Ketan Talaulikar and Éric Vyncke for their valuable review feedback and contributions.<a href="#appendix-C-1" class="pilcrow">¶</a></p>
+<p id="appendix-C-1">We would like to thank Emil Lundberg, John Preuß Mattsson, Filip Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren, Michael P, Mohamed Boucadair, Vijay K. Gurbani, Charles Eckel, Ketan Talaulikar, Deb Cooley, and Éric Vyncke for their valuable review feedback and contributions.<a href="#appendix-C-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="contributors">
