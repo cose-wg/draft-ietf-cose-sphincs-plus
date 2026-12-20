@@ -72,6 +72,7 @@ informative:
   IANA.jose: IANA.jose
   IANA.cose: IANA.cose
   RFC9995:
+  RFC8937:
   RFC8152:
   RFC9814:
   RFC9909:
@@ -597,14 +598,18 @@ improved resistance to fault and side-channel attacks that target the
 signing operation, at the cost of requiring a high-quality random source
 on every invocation.
 
-Implementations that select randomized signing MUST source the per-signature
-randomness from a trusted and cryptographically secure source as described
-in Section 9.2 of {{FIPS-205}}.
-
 ## Randomness Considerations
 
-All random values used by SLH-DSA key generation or randomized signing MUST
-originate from a trusted and cryptographically secure source of randomness.
+All random values used for SLH-DSA key generation MUST originate from a
+trusted and cryptographically secure source of randomness.
+
+Implementations that use randomized (hedged) signing, as specified in
+Section 9.2 of {{FIPS-205}}, MUST generate fresh per-signature randomness
+using a cryptographically secure random bit generator.
+
+{{RFC8937}} discusses the security risks associated with weak or compromised
+random number generators and describes an approach to improving the
+robustness of randomness generation.
 
 # IANA Considerations
 
@@ -770,4 +775,4 @@ repository.
 # Acknowledgments
 {:numbered="false"}
 
-We would like to thank Emil Lundberg, John Preuß Mattsson, Filip Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren, Michael P, Mohamed Boucadair, and Éric Vyncke for their valuable review feedback and contributions.
+We would like to thank Emil Lundberg, John Preuß Mattsson, Filip Skokan, Brian Sipos, Simo Sorce, Scott Fluhrer, Cedric Fournet, Russ Housley, Christopher Inacio, Kris Kwiatkowski, Ilari Liusvaara, Neil Madden, Lucas Prabel, David Waite, Roy Williams, Anders Rundgren, Michael P, Mohamed Boucadair, Vijay K. Gurbani, Charles Eckel, and Éric Vyncke for their valuable review feedback and contributions.
