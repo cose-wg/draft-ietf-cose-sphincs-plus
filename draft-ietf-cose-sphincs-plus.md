@@ -567,7 +567,7 @@ function used to compute the digest. Pure SLH-DSA applied directly to the
 content does not rely on collision resistance (see
 {{Section 9 of RFC9909}}). To maintain the security strength of SLH-DSA,
 Section 10.2 of {{FIPS-205}} states that such a digest needs to be
-generated with an approved hash function or extendable-output function
+generated with a US NIST-approved hash function or extendable-output function (XOF)
 that provides at least 8n bits of classical
 security strength against both collision and second-preimage attacks. For
 the algorithms registered in this document, this corresponds to 128 bits
